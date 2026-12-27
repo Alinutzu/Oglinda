@@ -66,6 +66,8 @@ ideea și a pierdut la partea de joc. Noi atacăm tocmai partea de joc.
 | Echilibru | Făcut mai greu după prima ta jucare (v0.2). Vezi secțiunea 6. | 25.12.2026 |
 | Telefon | Cu degetele: joystick stânga, atinge/ține dreapta. Arena umple ecranul. | 25.12.2026 |
 | Aspect ecran | Arena se întinde pe forma ecranului (v0.3): pe telefon și în fereastră mică umple tot ecranul; HUD-ul crește pe ecrane mici. | 26.12.2026 |
+| Git | Repo local în `mirror`: `main` = prototipul final, `develop` = dezvoltare; `.nojekyll` pentru GitHub Pages. Remote: de adăugat (contul tău). | 27.12.2026 |
+| Înainte de public (v0.8) | P1 + P2 din audit: pauză, rotire sigură, țintire tastatură, sunet la primul gest, favicon + Open Graph, phone: zone sigure, butoane 44 px, text 14 px, Space ținut, mișcare redusă. | 27.12.2026 |
 
 ## 6. Cum se joacă (v0.2 — prototip 1.1)
 
@@ -216,9 +218,12 @@ js/lang.js        textele în română și engleză
 js/sound.js       sunetul: încărcare, variante, ecou, muzică, mut
 js/game.js        jocul: simulare, desen, intrări (tastatură, mouse, degete)
 assets/audio/     18 efecte WAV + music.mp3 + SURSE.md (surse și licență)
-assets/           conceptul de copertă + capturi în assets/preview/
+assets/           coperta, iconițele, imaginea de share + capturi în assets/preview/
+  favicon.svg / favicon-32.png / favicon-64.png / apple-touch-icon.png
+  og-image.jpg    1200×630, din copertă (link-ul pe Discord/Reddit/itch)
 tools/build_audio.py  cum se fac sunetele din mostrele Sonniss
 AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
+.nojekyll         pentru GitHub Pages (fără procesare Jekyll)
 ```
 
 - Prototipul 1.2 (v0.4) e gata: cu sunet. Fără grafică finală.
@@ -266,10 +271,12 @@ AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
   - [x] **Reparațiile P1** (v0.7): rotire fără ieșire din arenă, pauză, țintire cu
      tastatura, sunet încărcat la primul gest.
 6. [x] **Audit complet** (27.12, v0.6): `AUDIT.md`. 4 probleme P1, 8 P2, 9 P3.
-7. [~] **Reparații P1**: rotire/pauză în rundă, sunet la primul clic, țintire cu
-       tastatura — [x] v0.7. Urmează P2 (favicon + Open Graph, telefon, Space ținut).
+7. [x] **Reparații P1 + P2**: rotire/pauză/sunet la primul clic/țintire tastatura (v0.7);
+       favicon + Open Graph, telefon (zone sigure, butoane 44 px, text 14 px), Space
+       ținut, mișcare redusă (v0.8). Rămân opționale: zoom, joystick inversabil.
 8. [ ] **Modul zilnic / fantoma prietenului**.
-9. [ ] **Demo public** (itch.io) + clip.
+9. [~] **Test public**: GitHub Pages (repo `oglinda`, `main`) → link trimis la
+       prieteni; apoi demo itch.io + clip.
 10. [ ] **Steam** (dacă merge).
 
 ## 14. Idei păstrate pentru mai târziu
@@ -341,6 +348,16 @@ AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
   Space fără mouse lovește mereu dreapta; 2,2 MB de sunet se descarcă la deschidere),
   8 P2 (notch, butoane mici, text mic, mișcare redusă, zoom, joystick stânga, Space
   ținut, favicon + Open Graph) și 9 P3. Secțiune separată despre lansare/monetizare.
+- **27.12.2026** — Reparațiile P2 (v0.8), versiunea de dinainte de public:
+  favicon (SVG + PNG 32/64 + apple-touch-icon), imagine Open Graph 1200×630 din
+  copertă + etichete og/twitter; pe telefon: HUD ferit de notch (zone sigure citite
+  din CSS), butoane 44×44 (RO/EN 46×44, sunet, pauză), text meniu 14 px; Space ținut
+  apăsat = lovituri repetate (ca click-ul); `prefers-reduced-motion` oprește
+  scuturarea, flash-ul, legănatul și pulsurile; aria-label pe canvas tradus.
+  Verificat în Chromium (zero erori; măsurători în AUDIT.md), testele Node, de reluare
+  și de pauză trec. Capturile din `assets/preview/` refăcute. Git: `main` (v0.7) +
+  `develop` (v0.8), apoi `develop` contopit în `main`. `.nojekyll` adăugat pentru
+  GitHub Pages. De făcut după ce se știe link-ul: adresa completă la `og:image`.
 - **27.12.2026** — Reparațiile P1 (v0.7), toate 4:
   1. **Rotire/redimensionare:** `shiftWorld` mută jucătorul, istoricul de 3 s, cadrele,
      reluarea, urmele, particulele și atingerile cu diferența de centru. Testat:

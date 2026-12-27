@@ -17,6 +17,7 @@
   let DPR = 1;
   let PX = 1;                     // pixeli de pe ecran pentru o unitate din lume
   let UI = 1;                     // mărește HUD-ul și butoanele de atingere pe ecrane mici
+  let INS = { l: 0, r: 0, t: 0, b: 0 }; // zone sigure (notch) în unități din lume
 
   // ---------------------------------------------------------------- reguli
   const ARENA_R = 260;
@@ -49,6 +50,9 @@
   const REPLAY_N = Math.round(REPLAY_SEC * 60);
   const REPLAY_DELAY = 0.8;           // pauză până pornește reluarea
   const RPL_W = 640, RPL_H = 400;     // rezoluția de bază a reluării
+  const MQ_REDUCE = (typeof window.matchMedia === "function")
+    ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const reducedMotion = () => !!(MQ_REDUCE && MQ_REDUCE.matches);
 
   const COL = {
     player: {
@@ -90,7 +94,7 @@
     mirrorAtkSig: 0, lastSec: ROUND_TIME,
     rec: [], sndLog: [],
     replay: { frames: [], t: 0, mark: null, timeUp: false, ev: [], nextEv: 0, done: false },
-    input: { up: false, down: false, left: false, right: false, buffer: 0 },
+    input: { up: false, down: false, left: false, right: false, buffer: 0, space: false },
     mouse: { x: CX, y: CY, active: false },
     touch: { move: null, aim: null, held: false }
   };
@@ -192,6 +196,15 @@
     if (G.player) shiftWorld(CX - oldCX, CY - oldCY);
     PX = Math.min(cw / W, ch / H);
     UI = Math.max(1, Math.min(1.6, 1 / PX));
+    // zonele sigure (notch) citite din CSS, trecute în unități din lume
+    let il = 0, ir = 0, it = 0, ib = 0;
+    const probe = document.getElementById("safe-probe");
+    if (probe && typeof window.getComputedStyle === "function") {
+      const cs = window.getComputedStyle(probe);
+      il = parseFloat(cs.paddingLeft) || 0; ir = parseFloat(cs.paddingRight) || 0;
+      it = parseFloat(cs.paddingTop) || 0; ib = parseFloat(cs.paddingBottom) || 0;
+    }
+    INS = { l: il / PX, r: ir / PX, t: it / PX, b: ib / PX };
     canvas.width = Math.round(cw * DPR);
     canvas.height = Math.round(ch * DPR);
     if (elReplay) {
@@ -228,10 +241,13 @@
       }
       if (e.code === "Space" || e.code === "Enter") {
         e.preventDefault();
-        if (e.repeat) return;
         if (G.state === "playing") {
-          G.input.buffer = ATTACK_BUFFER;
-        } else if (G.state === "menu") {
+          if (e.code === "Space") G.input.space = true; // ținut apăsat = lovituri repetate
+          if (!e.repeat) G.input.buffer = ATTACK_BUFFER;
+          return;
+        }
+        if (e.repeat) return;
+        if (G.state === "menu") {
           startRound();
         } else if (G.state === "ended" && G.endAge > 0.4) {
           startRound();
@@ -240,6 +256,7 @@
     });
 
     window.addEventListener("keyup", (e) => {
+      if (e.code === "Space") G.input.space = false;
       if (keyMap[e.code]) {
         G.input[keyMap[e.code]] = false;
         e.preventDefault();
@@ -248,6 +265,7 @@
 
     window.addEventListener("blur", () => {
       G.input.up = G.input.down = G.input.left = G.input.right = false;
+      G.input.space = false;
       G.touch.held = false;
       G.touch.move = null;
       G.touch.aim = null;
@@ -375,6 +393,7 @@
     G.paused = false;
     G.input.buffer = 0;
     G.input.up = G.input.down = G.input.left = G.input.right = false;
+    G.input.space = false;
     G.mouse.active = false;
     G.touch.move = null;
     G.touch.aim = null;
@@ -462,6 +481,7 @@
     if (on) {
       G.input.up = G.input.down = G.input.left = G.input.right = false;
       G.input.buffer = 0;
+      G.input.space = false;
       G.touch.held = false;
       G.touch.move = null;
       G.touch.aim = null;
@@ -489,9 +509,10 @@
   }
 
   function onHit(who) {
+    const calm = reducedMotion();
     G.hitstop = HITSTOP;
-    G.shake = 12;
-    G.flash = 0.26;
+    G.shake = calm ? 0 : 12;
+    G.flash = calm ? 0 : 0.26;
     if (who === "player") {
       G.flashColor = "255,80,110";
       spawnSparks(G.player.x, G.player.y, 22, "255,140,165", 240);
@@ -575,7 +596,7 @@
     }
 
     // atac: click / Space / deget ținut apăsat
-    if (G.touch.held) G.input.buffer = ATTACK_BUFFER;
+    if (G.touch.held || G.input.space) G.input.buffer = ATTACK_BUFFER;
     if (G.input.buffer > 0 && p.cd <= 0) {
       // doar cu tastatura: lovitura se îndreaptă spre oglindă dacă e aproape
       if (!G.mouse.active && G.mirror) {
@@ -841,19 +862,22 @@
       }
     }
 
+    const calm = reducedMotion();
+    const vt = calm ? 0 : tNow;
+
     // oglinda
     if (f.mx !== null) {
       const reforming = f.rf > 0;
       const mAlpha = reforming ? 0.6 + 0.22 * Math.sin(tNow * 26) : 0.92;
-      drawFighter(rctx, f.mx - CX, f.my - CY, f.ma, "mirror", f.mk ? 1 : 0, mAlpha, tNow);
+      drawFighter(rctx, f.mx - CX, f.my - CY, f.ma, "mirror", f.mk ? 1 : 0, mAlpha, vt);
       if (reforming) drawShield(rctx, f.mx - CX, f.my - CY, f.rf / REFORM);
     }
     // tu
-    drawFighter(rctx, f.px - CX, f.py - CY, f.pa, "player", f.pk, 1, tNow);
+    drawFighter(rctx, f.px - CX, f.py - CY, f.pa, "player", f.pk, 1, vt);
 
     // marcajul momentului final (pulsează după ce se termină reluarea)
     if (R.done && R.mark) {
-      const ph = (tNow * 1.5) % 1;
+      const ph = calm ? 0 : (tNow * 1.5) % 1;
       rctx.beginPath();
       rctx.arc(R.mark.x, R.mark.y, 38 + ph * 30, 0, TAU);
       rctx.strokeStyle = `rgba(${R.mark.color},${(1 - ph) * 0.95})`;
@@ -878,7 +902,7 @@
     rctx.font = "700 30px Georgia, 'Times New Roman', serif";
     const timeUp = R.done && R.timeUp;
     rctx.fillStyle = timeUp
-      ? `rgba(255,140,150,${0.7 + 0.3 * Math.sin(tNow * 8)})`
+      ? (calm ? "rgba(255,140,150,0.95)" : `rgba(255,140,150,${0.7 + 0.3 * Math.sin(tNow * 8)})`)
       : "rgba(235,228,255,0.85)";
     rctx.fillText(String(Math.max(0, Math.ceil(f.tm))), RW / 2, 25);
     rctx.restore();
@@ -888,7 +912,7 @@
   function render(t) {
     ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
     let sx = 0, sy = 0;
-    if (G.shake > 0.2) {
+    if (G.shake > 0.2 && !reducedMotion()) {
       sx = (Math.random() * 2 - 1) * G.shake;
       sy = (Math.random() * 2 - 1) * G.shake;
     }
@@ -921,7 +945,7 @@
     }
 
     // fulger la lovitură: doar marginile se aprind, centrul rămâne curat
-    if (G.flash > 0) {
+    if (G.flash > 0 && !reducedMotion()) {
       const a = Math.min(0.45, G.flash * 2.2);
       const fg = ctx.createRadialGradient(CX, CY, ARENA_R * 0.45, CX, CY, ARENA_R * 1.4);
       fg.addColorStop(0, `rgba(${G.flashColor},${a * 0.06})`);
@@ -1248,7 +1272,7 @@
     const p = G.player;
     const prog = p.atkTimer > 0 ? p.atkTimer / ATTACK_ACTIVE : 0;
     const alpha = G.playerInv > 0 ? 0.55 + 0.35 * Math.sin(t * 34) : 1;
-    drawFighter(ctx, p.x, p.y, p.aim, "player", prog, alpha, t);
+    drawFighter(ctx, p.x, p.y, p.aim, "player", prog, alpha, reducedMotion() ? 0 : t);
   }
 
   function drawMirror(t) {
@@ -1257,7 +1281,7 @@
     const reforming = G.reform > 0;
     const prog = m.atk ? 1 : 0;
     const alpha = reforming ? 0.6 + 0.22 * Math.sin(t * 26) : 0.92;
-    drawFighter(ctx, m.x, m.y, m.aim, "mirror", prog, alpha, t);
+    drawFighter(ctx, m.x, m.y, m.aim, "mirror", prog, alpha, reducedMotion() ? 0 : t);
     if (reforming) drawShield(ctx, m.x, m.y, G.reform / REFORM);
   }
 
@@ -1281,9 +1305,11 @@
   }
 
   function drawMenuScene(t) {
-    const bob = Math.sin(t * 1.6) * 3;
-    drawFighter(ctx, CX - 115, CY + 165 + bob, -0.1, "player", 0, 1, t);
-    drawFighter(ctx, CX + 115, CY + 165 - bob, Math.PI + 0.1, "mirror", 0, 0.8, t);
+    const calm = reducedMotion();
+    const tt = calm ? 0 : t;
+    const bob = calm ? 0 : Math.sin(t * 1.6) * 3;
+    drawFighter(ctx, CX - 115, CY + 165 + bob, -0.1, "player", 0, 1, tt);
+    drawFighter(ctx, CX + 115, CY + 165 - bob, Math.PI + 0.1, "mirror", 0, 0.8, tt);
   }
 
   function drawEndScene(t) {
@@ -1374,19 +1400,21 @@
   }
 
   function drawHud() {
-    const M = 34 * UI;
-    drawPips(M, M, G.playerHp, HP_MAX, "player", false);
-    drawPips(W - M, M, G.mirrorHp, MIRROR_HP, "mirror", true);
+    const M = 34 * UI + INS.l;
+    const MR = W - 34 * UI - INS.r;
+    const MT = 34 * UI + INS.t;
+    drawPips(M, MT, G.playerHp, HP_MAX, "player", false);
+    drawPips(MR, MT, G.mirrorHp, MIRROR_HP, "mirror", true);
 
     ctx.save();
     ctx.font = `700 ${11 * UI}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
     ctx.fillStyle = "rgba(255,220,160,0.75)";
-    ctx.fillText(t("you"), M, 64 * UI);
+    ctx.fillText(t("you"), M, 64 * UI + INS.t);
     ctx.textAlign = "right";
     ctx.fillStyle = "rgba(160,225,255,0.75)";
-    ctx.fillText(t("mirror"), W - M, 64 * UI);
+    ctx.fillText(t("mirror"), MR, 64 * UI + INS.t);
     ctx.restore();
 
     // timpul
@@ -1397,7 +1425,7 @@
     ctx.fillStyle = G.timer <= 10 ? "rgba(255,140,150,0.95)" : "rgba(235,228,255,0.9)";
     ctx.shadowColor = "rgba(0,0,0,0.6)";
     ctx.shadowBlur = 8;
-    ctx.fillText(String(Math.ceil(G.timer)), CX, 40 * UI);
+    ctx.fillText(String(Math.ceil(G.timer)), CX, 40 * UI + INS.t);
     ctx.restore();
 
     // trezirea oglinzii
@@ -1407,7 +1435,7 @@
       ctx.textBaseline = "middle";
       ctx.font = `italic ${15 * UI}px Georgia, 'Times New Roman', serif`;
       ctx.fillStyle = "rgba(170,230,255,0.85)";
-      ctx.fillText(t("waking") + " " + Math.ceil(G.wake), CX, 74 * UI);
+      ctx.fillText(t("waking") + " " + Math.ceil(G.wake), CX, 74 * UI + INS.t);
       ctx.restore();
     }
 
@@ -1427,7 +1455,7 @@
         ctx.font = `${hs}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
       }
       ctx.fillStyle = `rgba(230,222,255,${a})`;
-      ctx.fillText(t("hint"), CX, H - 34 * UI);
+      ctx.fillText(t("hint"), CX, H - 34 * UI - INS.b);
       ctx.restore();
     }
   }
