@@ -70,6 +70,10 @@ ideea și a pierdut la partea de joc. Noi atacăm tocmai partea de joc.
 | Pages / link public | Repo-ul e **public** (decizia ta, 27.12). GitHub Pages merge pe `main` / root: **https://alinutzu.github.io/Oglinda/** (HTTPS). `og:url` și `og:image` au adresa completă. | 27.12.2026 |
 | Înainte de public (v0.8) | P1 + P2 din audit: pauză, rotire sigură, țintire tastatură, sunet la primul gest, favicon + Open Graph, phone: zone sigure, butoane 44 px, text 14 px, Space ținut, mișcare redusă. | 27.12.2026 |
 | PvP asincron (v0.9) | Fantoma prietenului prin **link** (`#g=...`), fără server (alegerea ta dintre link / cod 6 litere + server). Runda ta (20 Hz) se comprimă în link: ~130 caractere pentru 3,5 s, sub ~1.200 pentru 45 s. Codul de 6 litere și Oglinda zilei rămân pentru când va fi server. | 27.12.2026 |
+| Fantoma prietenului „cu ochi" (v0.10, A) | Ai zis că provocarea e prea ușoară: stai în spatele înregistrării și bați fără să primești nimic. Fantoma se întoarce spre tine (≤ 200), ridică sabia 0,45 s (semnal + sunet), apoi lovește spre locul unde erai. Atacurile din înregistrare cad în pauză (max ~1/s). Regulile neschimbate. | 27.12.2026 |
+| Rivalul (v0.10, B) | Mod nou „Duel cu rivalul": adversar adevărat (nu înregistrare) care se învârte, intră la atac, se ferește, te prinde după ce lovești în gol; are același semnal de 0,45 s, refacere 3 s după ce îl lovești, e descoperit 0,36 s după ce lovește. Buton „Meniu" pe ecranul de final (acum sunt 3 moduri). | 27.12.2026 |
+| Server pentru PvP live (decizie) | **Supabase Realtime** întâi (îl ai deja; fără server de întreținut; limite gratuite: 200 conexiuni, 100 mesaje/s, 2M/lună; proiectul gratuit se pune pe pauză după o săptămână fără activitate). **Oracle free tier** (Node + camere în memorie) doar dacă limitele devin strâmte. **Vercel: nu** pentru duel (conexiunea WebSocket se închide după 5 min pe planul gratuit; starea camerei nu se păstrează între instanțe). | 27.12.2026 |
+| Direcția pe termen lung | Vezi secțiunea 17: capitole cu reguli sucite ale oglinzii → Oglinda zilei → fantoma care luptă pentru tine → PvP live; Steam după demo itch. | 27.12.2026 |
 
 ## 6. Cum se joacă (v0.2 — prototip 1.1)
 
@@ -104,7 +108,7 @@ traseu te ajunge din urmă.
 - Atingerea oglinzii te rănește (1 punct, cu 1s protecție după).
 - Arena e puțin mai mică (285 → 260).
 
-### 6b. Provocarea prietenului (v0.9, fără server)
+### 6b. Provocarea prietenului (v0.9–v0.10, fără server)
 
 - La finalul oricărei runde (după 1 s jucată), butonul **„Trimite provocarea”** face
   un link cu runda ta comprimată și îl copiază; pe ecran apare link-ul (reluarea se ascunde
@@ -112,15 +116,44 @@ traseu te ajunge din urmă.
 - Prietenul deschide link-ul (`...#g=...`): în meniu apare „Ai primit o provocare” +
   „Înfruntă fantoma”; poate alege și „Joacă normal”.
 - În duel, adversarul e fantoma lui: se mișcă exact pe unde a jucat el (interpolat,
-  din 20 în 20 Hz) și lovește când a lovit el, cu țintirea lui. Fără întârzierea de 3 s.
+  din 20 în 20 Hz), fără întârzierea de 3 s.
+- **Ce s-a schimbat la v0.10 (A):** fantoma te vede. Când ești la ≤ 200 de unități se
+  întoarce spre tine; când ești departe privește cum privea prietenul în înregistrare.
+- Fiecare atac din înregistrare devine: **semnal 0,45 s** (sabia se retrage și se aprinde,
+  un arc portocaliu arată zona lovită, un inel se strânge, sunet `swing@1.5`) → **lovitura**
+  0,11 s spre locul unde erai când a început semnalul → **pauză 0,42 s**.
+- Atacurile prietenului care cad în timpul semnalului sau al pauzei sunt sărite:
+  ritmul maxim al fantomei e ~1 lovitură/s (0,98 s).
 - Regulile rămân: tu 3 viață, fantoma 4, 45 s, refacere 3 s după ce o lovești,
   atingerea ei te rănește. Tu pornești de sus, fantoma din locul ei (jos).
 - Când înregistrarea fantomei se termină, ea rămâne pe loc (poți câștiga lovind-o).
+- Limite cunoscute: dacă prietenul n-a lovit deloc în runda lui, fantoma nu lovește
+  niciodată; semnalul și lovitura folosesc aceeași rază ca ale tale (78) și același unghi
+  (111,6°).
 - La finalul duelului poți trimite la rândul tău o provocare (cu runda ta).
 - Link rău/vechi e ignorat în liniște; jocul rămâne pe modul normal.
 - Formatul codului: „O1” + număr eșantioane + primul punct (int16) + apoi pași
   int8 (x, y) + țintire 6 biți + atac 1 bit; comprimat deflate-raw dacă browserul
   știe, altfel base64 simplu.
+
+### 6c. Rivalul (v0.10, modul „Duel cu rivalul")
+
+- Butonul „Duel cu rivalul" e pe ecranul de start (lângă „Începe"); în meniul unei
+  provocări e ascuns (rămân „Înfruntă fantoma" + „Joacă normal").
+- Adversar adevărat, cu reacții (nu o înregistrare). Arată la fel ca oglinda (albastru),
+  HUD „RIVALUL". Tu pornești jos (0, 80), el sus (0, -80).
+- Ce face: se învârte în jurul tău la ~96, apropiindu-se dacă fugi; intră la atac când
+  ești descoperit sau din proprie inițiativă; ridică sabia 0,45 s (același semnal ca la A);
+  dacă te arunci la el, ridică sabia imediat; dacă stai prea mult aproape cu sabia spre el,
+  se dă la o parte (reacție 0,18–0,44 s); după ce lovește e descoperit 0,36 s și se trage
+  încet înapoi; după ce e lovit se reface 3 s (ca oglinda).
+- Viteze: el 205, la atac 254, la fereastră 266; tu 225. Se ciocnește corect de pereți
+  și de stâlpi.
+- Regulile rămân: 3 viață tu, 4 el, 45 s, refacere 3 s, 1 s protecție, atingerea rănește.
+- Constantele de echilibru stau la începutul lui `js/game.js` (`RIVAL_*`, `FOE_*`).
+- Testat cu boturi: naiv (fuge la el și apasă) pierde 8/8 în ~5 s; bot perfect câștigă
+  8/8 în 10–12 s; bot „omenesc" (reacție 0,22–0,36 s) câștigă 8–10 din 12, în ~20 s.
+- Ecranul de final are acum și butonul „Meniu" (întoarcere la start, cu modurile rearanjate).
 
 ## 7. Cârligul („pe vino încoa")
 
@@ -167,9 +200,16 @@ Referințe: Hyper Light Drifter (paletă), Ghostlock (simplitate), Sword & Sworc
 
 **Mostre:** `assets/preview/` (desktop-menu, desktop-play, desktop-hit, desktop-hurt,
 desktop-win, desktop-lose-replay, desktop-share-challenge, desktop-challenge-menu,
-desktop-friend-play, desktop-friend-win, mobile-landscape-menu, mobile-landscape-play,
-mobile-landscape-lose, mobile-landscape-pause, mobile-landscape-challenge-menu,
-mobile-landscape-share, mobile-portrait-menu, mobile-portrait-play).
+desktop-friend-play, desktop-friend-win, desktop-friend-telegraph, desktop-rival-telegraph,
+desktop-rival-win, mobile-landscape-menu, mobile-landscape-play, mobile-landscape-lose,
+mobile-landscape-pause, mobile-landscape-challenge-menu, mobile-landscape-share,
+mobile-landscape-rival, mobile-portrait-menu, mobile-portrait-play).
+
+**Semnalul de lovitură (v0.10):** când fantoma prietenului sau rivalul ridică sabia, apare
+un arc portocaliu pe zona în care va lovi (aceeași rază și unghi ca semiluna ta), un inel
+care se strânge, iar lama se retrage și se aprinde. Se vede și în reluarea de la final.
+Pe locul lor, `drawTelegraph` desenează semnalul, iar `drawFighter` primește „sabia ridicată".
+Cu `prefers-reduced-motion` inelul nu pulsează.
 
 ## 9. Sunetul — făcut (v0.4)
 
@@ -244,7 +284,8 @@ assets/           coperta, iconițele, imaginea de share + capturi în assets/pr
   favicon.svg / favicon-32.png / favicon-64.png / apple-touch-icon.png
   og-image.jpg    1200×630, din copertă (link-ul pe Discord/Reddit/itch)
 tools/build_audio.py  cum se fac sunetele din mostrele Sonniss
-AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
+AUDIT.md          auditul complet v0.6 (27.12): probleme, dovezi, ordine de reparare
+AUDIT-v0.10.md    auditul complet după A + B (27.12): verificări, boturi, probleme rămase
 .nojekyll         pentru GitHub Pages (fără procesare Jekyll)
 ```
 
@@ -287,6 +328,18 @@ AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
   `wake` (la 3 s), `swing` cu ton 0,8 (ecoul oglinzii), `hit`, `shield`, `hurt`,
   `tick` (ultimele 10 s), `win`, `lose`. Butonul mut și tasta M merg și se țin minte.
   Zero erori în consolă. Nu am auzit sunetele — de ascultat de tine.
+- **v0.10 testat (A + B):**
+  - Node: `ab_check.js` (A1–A4, B1–B5), `ab_edge.js` (stâlp, perete, rotire), testele vechi
+    `oglinda_v2.js` — toate trec.
+  - Boturi: naiv 0/8 (moare în ~5 s), perfect 8/8 (10–12 s), „omenesc" (reacție 0,22 /
+    0,30 / 0,36 s): 10/12, 10/12, 8/12, în ~20 s.
+  - Chromium: meniul cu „Duel cu rivalul", runda cu rivalul (semnalul prins la `wind`
+    0,45), finalurile „Rivalul te-a bătut" / „Ai câștigat", reluarea cu 204 cadre (60 cu
+    semnal), „Meniu" și rearanjarea butoanelor, share din runda cu rivalul (link 52 car.),
+    provocarea cu fantoma cu ochi (semnal țintit exact spre jucător), telefon 844×390,
+    portret 390×844 și 360×640 (finalul cu 3 butoane încape). Zero erori; zero cereri eșuate.
+  - i18n: 48 chei RO = 48 EN, toate folosite. Capturile din `assets/preview/` refăcute.
+  - Nu am auzit semnalul nou și nu am jucat rivalul cu mâna mea (vezi `AUDIT-v0.10.md`).
 
 ## 13. Etape
 
@@ -311,7 +364,11 @@ AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
        [ ] Oglinda zilei + cod 6 litere (cer server mic).
 9. [~] **Test public**: GitHub Pages pornit — https://alinutzu.github.io/Oglinda/ →
        link trimis la prieteni. Urmează demo itch.io + clip.
-10. [ ] **Steam** (dacă merge).
+10. [x] **A + B (v0.10)**: fantoma prietenului cu ochi (semnal + țintă spre tine) și
+       rivalul AI; audit complet în `AUDIT-v0.10.md`.
+11. [ ] **Din viziune (secțiunea 17)**, în ordine: capitole cu reguli sucite + 3 stele →
+       Oglinda zilei (Supabase Realtime) → fantoma care luptă pentru tine → PvP live (C).
+12. [ ] **Steam** (după demo itch și după ce jocul are capitole).
 
 ## 14. Idei păstrate pentru mai târziu
 
@@ -321,6 +378,10 @@ AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
 - Parada: blochezi exact atacul care vine, pentru că știi când vine.
 - Arme noi (fiecare armă se oglindește și în fantomă).
 - Provocări: „câștigă fără să te miști", „câștigă în 10 secunde".
+- Capitole cu reguli sucite ale oglinzii + 3 stele (din viziunea din secțiunea 17).
+- Mod „nesfârșit": întârzierea scade de la 3 s spre 0,3 s.
+- „Fantoma ta luptă pentru tine": prietenii se bat cu fantoma ta, tu vezi rezultatele.
+- Dificultate la rival (Ușor / Normal / Greu) — vezi `AUDIT-v0.10.md` P2.1.
 
 ## 15. Întrebări deschise
 
@@ -425,3 +486,57 @@ AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
   Rulate din nou: testele Node (A, B, D trec), testele de reluare (trec, zero erori).
   Versiunea în cache-busting: toate fișierele `?v=7`. Captura nouă:
   `assets/preview/mobile-landscape-pause.png`.
+- **27.12.2026** — Tu ai jucat provocarea cu prietenul: „nu e cine știe ce, dar nu că e
+  făcută prost — e prea intuitivă: nu-ți copiază mișcările, poți sta în spatele
+  înregistrării și o bați". Discuție fără modificări: fantoma nu are ochi, lovitura intră
+  instant, deci singura apărare e să nu fii acolo. Opțiuni: A (fantoma cu ochi),
+  B (adversar adevărat), C (PvP live cu server). Ai ales A + B acum și C mai târziu
+  (Supabase Realtime întâi, Oracle free tier dacă strâng limitele; Vercel nu pentru duel).
+- **27.12.2026** — Viziunea pe termen lung (spusă la cererea ta, fără cod): vezi
+  secțiunea 17.
+- **27.12.2026** — A + B (v0.10), cu audit complet (`AUDIT-v0.10.md`).
+  **A:** fantoma prietenului se întoarce spre tine (≤ 200), ridică sabia 0,45 s (arc
+  portocaliu pe zona lovită, inel care se strânge, lamă retrasă, sunet `swing@1.5`),
+  lovește spre locul unde erai, apoi pauză 0,42 s. Atacurile din înregistrare care cad
+  în semnal/pauză sunt sărite (max ~1/s). Fără „spate sigur".
+  **B:** mod nou „Duel cu rivalul": AI cu stări (orbită, apropiere, semnal, lovitură,
+  descoperit, fereastră), 205/254/266 viteză, refacere 3 s ca oglinda, se ciocnește de
+  pereți și stâlpi. Buton „Meniu" pe ecranul de final; după provocare butonul rivalului
+  e ascuns. Texte RO + EN noi; `?v=10`.
+  Echilibrare: prima variantă (rival fără refacere, fără „aruncare" la apropiere) era
+  luată la bătaie în 1,8 s de un bot naiv (4 lovituri); am adăugat refacerea de 3 s,
+  „vTo" (ridică sabia când te arunci la el), fereastra 0,18–0,44 s, iar semnalul a
+  crescut de la 0,34 s la 0,45 s după ce botul „omenesc" cu reacție 0,30 s câștiga doar
+  1 din 12. Acum: naiv 0/8, perfect 8/8 (10–12 s), omenesc 10/12 (0,22 s), 10/12 (0,30 s),
+  8/12 (0,36 s) — în ~20 s.
+  Verificat: Node (A, B, margini: stâlp, perete, rotire), Chromium (fluxuri, telefon
+  844×390, portret 390×844 și 360×640, zero erori), i18n (48 = 48), capturi refăcute.
+  Rămâne: jucat de oameni, dificultate la rival, mutat testele în `tools/tests/`.
+
+## 17. Viziunea pe termen lung (27.12.2026, spusă la cererea ta)
+
+Ideea centrală: „Te bați cu tine, cu 3 secunde în urmă." Tot ce adăugăm trebuie să
+servească ideea asta.
+
+**Stadiile, în ordine:**
+1. Duel single-player complet — făcut acum (A + B).
+2. „Oglinda" ca joc: capitole scurte, fiecare cu o regulă sucită a oglinzii (întârziere
+   1 s, 5 s, doar atacul, se sparge în două, un șef care nu te mai copiază), 25–30 de
+   camere, 3 stele fiecare (termini, termini fără să fii lovit, termini repede) + salvare
+   locală + 3–4 propoziții de poveste între capitole.
+3. „Oglinda zilei": aceeași oglindă pentru toți, o încercare pe zi, timp/viață comparate,
+   cartonaș de partajat (Supabase Realtime; fără server de întreținut).
+4. „Fantoma ta luptă pentru tine": prietenii se bat cu fantoma ta, tu vezi câte dueluri
+   a câștigat cât ai lipsit. Aici intră natural și C (duel live când sunteți amândoi online).
+5. Steam: întâi demo pe itch, apoi pagină Steam, demo, lansare ieftină.
+
+**Hook-uri noi, după impact față de cost:** fantoma care luptă pentru tine; Oglinda
+zilei; capitolele cu reguli sucite; mod „nesfârșit" (întârzierea scade de la 3 s spre
+0,3 s); skinuri, teme de arenă, poveste; instalare pe telefon (PWA) și partajare.
+
+**Tehnic:** rămânem pe vanilla; simularea merge deja pe pași ficși de 60 Hz — baza pentru
+reluări, fantome, oglinda zilnică, duel live corect și validare pe server. Serverul doar
+când există jucători; jocul de bază merge și offline.
+
+**Riscuri de evitat:** PvP live ca mod principal înainte să fie lume (lobby gol);
+complexitate care strică lizibilitatea luptei; dependența de server pentru jocul de bază.

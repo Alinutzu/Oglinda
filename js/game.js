@@ -43,6 +43,19 @@
   const REFORM = 3.0;             // cât e oglinda neatinsă după o lovitură
   const CONTACT_R = 26;           // cât de aproape poți ajunge de oglindă
   const PLAYER_INV = 1.0;         // cât ești protejat după o lovitură
+  // fantoma prietenului (v0.10): te vede și ridică sabia înainte să lovească
+  const FOE_WINDUP = 0.45;        // semnalul dinaintea loviturii
+  const FOE_RECOVER = 0.42;       // pauza de după lovitură (când poate fi lovită)
+  const FOE_SEES = 200;           // de la ce distanță se uită la tine
+  // rivalul (v0.10): adversar adevărat, cu reacții
+  const RIVAL_SPEED = 205;        // picioare ceva mai lente decât ale tale (225)
+  const RIVAL_SPRINT = 1.24;      // când intră la atac
+  const RIVAL_WINDUP = 0.45;      // cât ridică sabia înainte de lovitură
+  const RIVAL_RECOVER = 0.36;     // cât e descoperit după lovitură
+  const RIVAL_GAP = 0.85;         // pauză între două lovituri
+  const RIVAL_REACH = 74;         // distanța la care ridică sabia
+  const RIVAL_KEEP = 96;          // distanța la care se învârte
+  const RIVAL_BREAK = 135;        // până aici se învârte; mai departe se apropie
   const STEP = 1 / 60;
   const HITSTOP = 0.06;
   const TAU = Math.PI * 2;
@@ -87,10 +100,11 @@
     mirrorHitIds: new Set(),
     result: null,
     paused: false,
-    mode: "mirror",           // mirror = oglinda ta | friend = fantoma prietenului
+    mode: "mirror",           // mirror = oglinda ta | friend = fantoma prietenului | rival = duel
     nextMode: "mirror",       // cu ce mod pornește următoarea rundă din meniu
     foe: null,                // fantoma prietenului (eșantioane decodate din link)
     foeState: null,           // starea fantomei în timpul rundei
+    rival: null,              // starea rivalului (modul rival)
     ghostRec: [],             // ce ai jucat acum, pentru provocarea trimisă
     particles: [],
     trailP: [], trailM: [],
@@ -120,6 +134,8 @@
   const shareBox = document.getElementById("share-box");
   const shareMsg = document.getElementById("share-msg");
   const shareLink = document.getElementById("share-link");
+  const btnRival = document.getElementById("btn-rival");
+  const btnMenu = document.getElementById("btn-menu");
 
   // orice sunet din timpul rundei e notat, ca să poată fi redat la reluare
   const snd = (name, opts) => {
@@ -148,6 +164,20 @@
         updateStartUI();
       });
     }
+    if (btnRival) {
+      btnRival.addEventListener("click", () => {
+        unlock();
+        snd("ui", { reverb: 0.12 });
+        startRound("rival");
+      });
+    }
+    if (btnMenu) {
+      btnMenu.addEventListener("click", () => {
+        if (G.state !== "ended") return;
+        snd("ui", { reverb: 0.1 });
+        showMenu();
+      });
+    }
     if (btnShare) btnShare.addEventListener("click", shareChallenge);
     if (shareLink) shareLink.addEventListener("focus", () => shareLink.select());
     loadChallenge();
@@ -172,6 +202,7 @@
   function shiftWorld(dx, dy) {
     if (!dx && !dy) return;
     if (G.player) { G.player.x += dx; G.player.y += dy; }
+    if (G.rival) { G.rival.x += dx; G.rival.y += dy; G.rival.px += dx; G.rival.py += dy; }
     for (let i = 0; i < G.history.length; i++) {
       const h = G.history[i];
       if (h) { h.x += dx; h.y += dy; }
@@ -384,25 +415,28 @@
 
   // ---------------------------------------------------------------- runda
   function startRound(mode) {
-    mode = mode === "friend" && G.foe && G.foe.length ? "friend" : "mirror";
+    mode = mode === "friend" && G.foe && G.foe.length ? "friend" : (mode === "rival" ? "rival" : "mirror");
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (SFX) SFX.unlock();
     G.mode = mode;
-    G.nextMode = mode;
+    if (mode !== "rival") G.nextMode = mode;
     G.state = "playing";
     G.tick = 0;
     G.timer = ROUND_TIME;
-    G.wake = mode === "friend" ? 0 : DELAY;
+    G.wake = mode === "mirror" ? DELAY : 0;
     G.mirrorAtkSig = 0;
     G.lastSec = ROUND_TIME;
     G.endAge = 0;
-    // în modul prieten, tu pornești de sus, fantoma din locul ei înregistrat (jos)
-    G.player = { x: CX, y: CY + (mode === "friend" ? -40 : 40), aim: 0, atkId: 0, atkTimer: 0, cd: 0 };
+    // modul rival: tu jos, rivalul sus. Modul prieten: tu sus, fantoma din locul ei (jos).
+    const py = mode === "friend" ? -40 : mode === "rival" ? 80 : 40;
+    G.player = { x: CX, y: CY + py, aim: mode === "rival" ? -Math.PI / 2 : 0, atkId: 0, atkTimer: 0, cd: 0 };
     G.mirror = null;
     G.ghostRec = [];
     G.foeState = mode === "friend"
-      ? { x: CX, y: CY + 40, aim: 0, atk: false, atkTimer: 0, atkId: 0, attackAim: 0, prevAtk: false }
+      ? { x: CX, y: CY + 40, aim: 0, atk: false, atkTimer: 0, atkId: 0, attackAim: 0, prevAtk: false,
+          wind: 0, windMax: FOE_WINDUP, cd: 0 }
       : null;
+    G.rival = mode === "rival" ? newRival() : null;
     G.history = new Array(HLEN);
     G.playerHp = HP_MAX;
     G.mirrorHp = MIRROR_HP;
@@ -489,11 +523,11 @@
     const win = G.result.outcome === "win";
     elEnd.classList.toggle("win", win);
     elEnd.classList.toggle("lose", !win);
-    const fr = G.mode === "friend";
-    elEndTitle.textContent = win ? t("win_title") : t(fr ? "lose_title_friend" : "lose_title");
+    const sfx = G.mode === "friend" ? "_friend" : G.mode === "rival" ? "_rival" : "";
+    elEndTitle.textContent = win ? t("win_title") : t("lose_title" + sfx);
     elEndSub.textContent = win
-      ? t(fr ? "win_sub_friend" : "win_sub")
-      : (G.result.reason === "time" ? t(fr ? "lose_time_sub_friend" : "lose_time_sub") : t(fr ? "lose_hp_sub_friend" : "lose_hp_sub"));
+      ? t("win_sub" + sfx)
+      : (G.result.reason === "time" ? t("lose_time_sub" + sfx) : t("lose_hp_sub" + sfx));
   }
 
   window.onLangChange = function () {
@@ -507,7 +541,23 @@
     const challenge = !!(G.foe && G.nextMode === "friend");
     if (btnStart) btnStart.textContent = t(challenge ? "start_challenge" : "start");
     if (btnNormal) btnNormal.classList.toggle("hidden", !challenge);
+    if (btnRival) btnRival.classList.toggle("hidden", challenge);
     if (challengeBox) challengeBox.classList.toggle("hidden", !challenge);
+  }
+
+  // întoarcerea în meniul principal (după o rundă)
+  function showMenu() {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    G.state = "menu";
+    G.paused = false;
+    G.nextMode = G.foe && G.foe.length ? "friend" : "mirror";
+    elEnd.classList.add("hidden");
+    elEnd.classList.remove("win", "lose", "sharing");
+    elStart.classList.remove("hidden");
+    if (btnShare) btnShare.hidden = true;
+    if (shareBox) shareBox.classList.add("hidden");
+    updatePauseBtn();
+    updateStartUI();
   }
 
   function updatePauseBtn() {
@@ -548,7 +598,13 @@
     G.ghostRec.push({ x: Math.round(p.x - CX), y: Math.round(p.y - CY), aim: p.aim, atk: !!attacking });
   }
 
-  // fantoma se mișcă exact pe unde a jucat prietenul și lovește când a lovit el
+  // sunetul de avertizare: sabia ridicată (mai subțire și mai înalt decât lovitura)
+  function warnSnd(x) {
+    snd("swing", { rate: 1.5, lowpass: 2600, gain: 0.4, reverb: 0.3, pan: panFor(x) });
+  }
+
+  // fantoma prietenului (v0.10): merge pe unde a jucat prietenul, dar te vede.
+  // Când înregistrarea spune „atac", ridică sabia întâi (semnal), apoi lovește spre tine.
   function updateFriendFoe(p) {
     const F = G.foeState, foe = G.foe, n = foe.length;
     const k = Math.min(n - 1, Math.floor(G.tick / 3));
@@ -557,15 +613,41 @@
     const frac = k >= n - 1 ? 0 : (G.tick - k * 3) / 3;
     F.x = CX + a.x + (b.x - a.x) * frac;
     F.y = CY + a.y + (b.y - a.y) * frac;
-    F.aim = a.aim;
-    if (a.atk && !F.prevAtk) {
-      F.atkId++;
-      F.atkTimer = ATTACK_ACTIVE;
-      F.attackAim = a.aim;
-      snd("swing", { rate: 0.80, lowpass: 1800, gain: 0.62, reverb: 0.55, pan: panFor(F.x) });
+
+    const dxp = p.x - F.x, dyp = p.y - F.y;
+    const dist = Math.hypot(dxp, dyp);
+    const sees = dist <= FOE_SEES;
+
+    if (F.cd > 0) F.cd = Math.max(0, F.cd - STEP);
+
+    // se uită la tine când ești aproape; altfel privește cum privea prietenul
+    if (F.wind <= 0 && F.atkTimer <= 0) {
+      const wantAim = sees ? Math.atan2(dyp, dxp) : a.aim;
+      F.aim += normAngle(wantAim - F.aim) * Math.min(1, 9 * STEP);
+    } else {
+      F.aim = F.attackAim;
+    }
+
+    // semnalul: prima mostră de atac a prietenului pornește ridicarea sabiei
+    if (a.atk && !F.prevAtk && F.wind <= 0 && F.atkTimer <= 0 && F.cd <= 0) {
+      F.wind = FOE_WINDUP;
+      F.windMax = FOE_WINDUP;
+      F.attackAim = sees ? Math.atan2(dyp, dxp) : a.aim;
+      warnSnd(F.x);
     }
     F.prevAtk = a.atk;
-    if (F.atkTimer > 0) F.atkTimer = Math.max(0, F.atkTimer - STEP);
+
+    if (F.wind > 0) {
+      F.wind = Math.max(0, F.wind - STEP);
+      if (F.wind <= 0) {
+        F.atkId++;
+        F.atkTimer = ATTACK_ACTIVE;
+        snd("swing", { rate: 0.80, lowpass: 1800, gain: 0.62, reverb: 0.55, pan: panFor(F.x) });
+      }
+    } else if (F.atkTimer > 0) {
+      F.atkTimer = Math.max(0, F.atkTimer - STEP);
+      if (F.atkTimer <= 0) F.cd = FOE_RECOVER;
+    }
     F.atk = F.atkTimer > 0;
     G.mirror = F;
 
@@ -577,6 +659,155 @@
     if (G.playerInv <= 0) {
       const dx = p.x - F.x, dy = p.y - F.y;
       if (dx * dx + dy * dy < CONTACT_R * CONTACT_R) hurtPlayer();
+    }
+  }
+
+  // ---------------------------------------------------------------- rivalul (v0.10)
+  function newRival() {
+    return {
+      x: CX, y: CY - 80, px: CX, py: CY - 80, aim: Math.PI / 2, atk: false, atkId: 0, atkTimer: 0,
+      attackAim: Math.PI / 2, wind: 0, windMax: RIVAL_WINDUP, cd: 1.4,
+      recover: 0, state: "orbit", st: 0, orbit: Math.random() < 0.5 ? -1 : 1,
+      orbitT: 1.2 + Math.random() * 1.4, alert: 0, react: 0.26,
+      want: 0.5 + Math.random() * 0.6, dvx: 0, dvy: 0
+    };
+  }
+
+  // ține o figură (raza PLAYER_R) în arenă și în afara stâlpilor
+  function clipPos(x, y) {
+    const dx = x - CX, dy = y - CY, d = Math.hypot(dx, dy), maxD = ARENA_R - PLAYER_R;
+    if (d > maxD) { x = CX + (dx / d) * maxD; y = CY + (dy / d) * maxD; }
+    for (let i = 0; i < PILLARS.length; i++) {
+      const pl = PILLARS[i];
+      const px = x - pl.x, py = y - pl.y, pd = Math.hypot(px, py), minD = pl.r + PLAYER_R;
+      if (pd < minD) {
+        if (pd < 0.0001) { x = pl.x + minD; y = pl.y; }
+        else { x = pl.x + (px / pd) * minD; y = pl.y + (py / pd) * minD; }
+      }
+    }
+    return { x: x, y: y };
+  }
+
+  function rivalWind(R, toP) {
+    R.wind = RIVAL_WINDUP;
+    R.windMax = RIVAL_WINDUP;
+    R.attackAim = toP;
+    R.state = "orbit";
+    R.want = 0.45 + Math.random() * 1.0;
+    warnSnd(R.x);
+  }
+
+  function updateRival(p) {
+    const R = G.rival;
+    const dx = p.x - R.x, dy = p.y - R.y;
+    const dist = Math.hypot(dx, dy) || 0.0001;
+    const toP = Math.atan2(dy, dx);
+    const ux = dx / dist, uy = dy / dist;          // dinspre rival spre tine
+    const tx = -uy * R.orbit, ty = ux * R.orbit;   // tangenta (se învârte în jurul tău)
+    // cât de repede te apropii de el acum
+    const vTo = ((p.x - R.px) * ux + (p.y - R.py) * uy) / STEP;
+    R.px = p.x; R.py = p.y;
+
+    if (R.cd > 0) R.cd = Math.max(0, R.cd - STEP);
+    if (R.recover > 0) R.recover = Math.max(0, R.recover - STEP);
+    if (R.want > 0) R.want = Math.max(0, R.want - STEP);
+    R.orbitT -= STEP;
+    if (R.orbitT <= 0) { R.orbit *= -1; R.orbitT = 1.3 + Math.random() * 1.8; }
+
+    let mvx = 0, mvy = 0, sp = 0;
+
+    if (R.wind > 0) {
+      // ridică sabia: stă pe loc și ținta rămâne blocată (semnalul de avertizare)
+      R.wind = Math.max(0, R.wind - STEP);
+      R.aim = R.attackAim;
+      if (R.wind <= 0) {
+        R.atkId++;
+        R.atkTimer = ATTACK_ACTIVE;
+        snd("swing", { rate: 0.86, gain: 0.8, reverb: 0.3, pan: panFor(R.x) });
+      }
+    } else if (R.atkTimer > 0) {
+      R.atkTimer = Math.max(0, R.atkTimer - STEP);
+      R.aim = R.attackAim;
+      if (R.atkTimer <= 0) {
+        R.cd = Math.max(R.cd, RIVAL_GAP);
+        R.recover = RIVAL_RECOVER;
+      }
+    } else {
+      // se uită la tine
+      R.aim += normAngle(toP - R.aim) * Math.min(1, 10 * STEP);
+
+      if (R.recover > 0) {
+        // după ce a lovit e descoperit: se trage încet înapoi
+        mvx = -ux; mvy = -uy; sp = RIVAL_SPEED * 0.42;
+      } else if (R.state === "dodge") {
+        R.st = Math.max(0, R.st - STEP);
+        mvx = R.dvx; mvy = R.dvy; sp = RIVAL_SPEED * 1.3;
+        if (R.st <= 0) R.state = "orbit";
+      } else if (R.state === "approach") {
+        // intră la atac
+        mvx = ux; mvy = uy; sp = RIVAL_SPEED * RIVAL_SPRINT;
+        if (dist <= RIVAL_REACH) {
+          mvx = 0; mvy = 0; sp = 0;
+          rivalWind(R, toP);
+        } else if (dist > 150) {
+          R.state = "orbit";
+        }
+      } else {
+        // se învârte în jurul tău; dacă ești departe, se apropie
+        if (dist > RIVAL_BREAK) {
+          mvx = ux; mvy = uy; sp = RIVAL_SPEED;
+        } else {
+          const radial = Math.max(-1, Math.min(1, (dist - RIVAL_KEEP) * 0.03));
+          const ax = tx + ux * radial, ay = ty + uy * radial;
+          const al = Math.hypot(ax, ay) || 1;
+          mvx = ax / al; mvy = ay / al; sp = RIVAL_SPEED * 0.82;
+        }
+
+        if (R.cd <= 0) {
+          if (dist <= RIVAL_REACH || (vTo > 110 && dist <= 112)) {
+            // ridică sabia acum (sau când te arunci la el, ca să nu te strecori)
+            mvx = 0; mvy = 0; sp = 0;
+            rivalWind(R, toP);
+          } else if ((p.cd > ATTACK_ACTIVE && dist <= 140) || (R.want <= 0 && dist <= 126)) {
+            // fereastra de atac: te prinde după ce ai lovit în gol sau din proprie inițiativă
+            R.state = "approach";
+          }
+        }
+
+        // dacă stai prea mult cu sabia îndreptată spre el, se dă la o parte
+        if (R.state === "orbit" && R.wind <= 0) {
+          const aimed = Math.abs(normAngle(p.aim - (toP + Math.PI)));
+          if (dist < 88 && aimed < 0.5) R.alert += STEP;
+          else R.alert = Math.max(0, R.alert - 2 * STEP);
+          if (R.alert >= R.react) {
+            R.alert = 0;
+            R.react = 0.18 + Math.random() * 0.26;
+            const ax = -ux * 0.75 + tx * 0.65, ay = -uy * 0.75 + ty * 0.65;
+            const al = Math.hypot(ax, ay) || 1;
+            R.dvx = ax / al; R.dvy = ay / al;
+            R.state = "dodge"; R.st = 0.28;
+            mvx = 0; mvy = 0; sp = 0;
+          }
+        }
+      }
+    }
+
+    if (sp > 0) {
+      const np = clipPos(R.x + mvx * sp * STEP, R.y + mvy * sp * STEP);
+      R.x = np.x; R.y = np.y;
+    }
+
+    R.atk = R.atkTimer > 0;
+    G.mirror = R;
+
+    if (R.atk && !G.playerHitIds.has(R.atkId) && G.playerInv <= 0 &&
+        inArc(R.x, R.y, R.attackAim, p.x, p.y)) {
+      G.playerHitIds.add(R.atkId);
+      hurtPlayer();
+    }
+    if (G.playerInv <= 0) {
+      const px = p.x - R.x, py = p.y - R.y;
+      if (px * px + py * py < CONTACT_R * CONTACT_R) hurtPlayer();
     }
   }
 
@@ -835,9 +1066,11 @@
 
     if (G.state !== "playing") { G.tick++; return; }
 
-    // adversarul: oglinda ta (3 s întârziere) sau fantoma prietenului (modul provocare)
+    // adversarul: oglinda ta (3 s întârziere), fantoma prietenului sau rivalul
     if (G.mode === "friend" && G.foe && G.foeState) {
       updateFriendFoe(p);
+    } else if (G.mode === "rival" && G.rival) {
+      updateRival(p);
     } else if (G.tick >= DELAY_TICKS) {
       const s = G.history[(G.tick - DELAY_TICKS) % HLEN];
       if (s) {
@@ -883,11 +1116,12 @@
     }
 
     // instantaneu pentru reluarea de la final
+    const mWind = G.mirror && G.mirror.wind > 0 ? 1 - G.mirror.wind / (G.mirror.windMax || 0.3) : 0;
     G.rec.push({
       tk: G.tick,
       px: p.x, py: p.y, pa: p.aim, pk: p.atkTimer > 0 ? p.atkTimer / ATTACK_ACTIVE : 0,
       mx: G.mirror ? G.mirror.x : null, my: G.mirror ? G.mirror.y : null,
-      ma: G.mirror ? G.mirror.aim : 0, mk: G.mirror && G.mirror.atk ? 1 : 0,
+      ma: G.mirror ? G.mirror.aim : 0, mk: G.mirror && G.mirror.atk ? 1 : 0, mw: mWind,
       rf: G.reform, php: G.playerHp, mhp: G.mirrorHp, tm: G.timer
     });
     if (G.rec.length > REPLAY_N + 1) G.rec.shift();
@@ -1088,7 +1322,8 @@
     if (f.mx !== null) {
       const reforming = f.rf > 0;
       const mAlpha = reforming ? 0.6 + 0.22 * Math.sin(tNow * 26) : 0.92;
-      drawFighter(rctx, f.mx - CX, f.my - CY, f.ma, "mirror", f.mk ? 1 : 0, mAlpha, vt);
+      if (f.mw > 0) drawTelegraph(rctx, f.mx - CX, f.my - CY, f.ma, f.mw, vt);
+      drawFighter(rctx, f.mx - CX, f.my - CY, f.ma, "mirror", f.mk ? 1 : 0, mAlpha, vt, f.mw || 0);
       if (reforming) drawShield(rctx, f.mx - CX, f.my - CY, f.rf / REFORM);
     }
     // tu
@@ -1297,9 +1532,10 @@
     return A;
   }
 
-  function drawFighter(c, x, y, aim, kind, prog, alpha, wave) {
+  function drawFighter(c, x, y, aim, kind, prog, alpha, wave, wind) {
     const col = COL[kind];
     const wt = wave || 0;
+    const wf = wind > 0 ? Math.min(1, wind) : 0; // sabia ridicată (semnalul dinaintea loviturii)
     const sw = Math.sin(wt * 4.2) * 2.2;
     const sw2 = Math.sin(wt * 3.1 + 1.1) * 2.6;
     const cl = kind === "mirror" ? 1.28 : 1; // oglinzii îi flutură mai lung pelerina
@@ -1428,7 +1664,7 @@
     c.shadowBlur = 0;
 
     // sabia curbă: mâner, gardă, lamă
-    const tipX = prog > 0 ? RANGE : 40;
+    const tipX = prog > 0 ? RANGE : 40 - 22 * wf;
     c.lineCap = "round";
     c.strokeStyle = col.guard;
     c.lineWidth = 4.2;
@@ -1445,7 +1681,7 @@
 
     c.save();
     c.shadowColor = `rgba(${col.glow},0.95)`;
-    c.shadowBlur = prog > 0 ? 20 : 12;
+    c.shadowBlur = prog > 0 ? 20 : 12 + 16 * wf;
     const A = bladePath(c, tipX);
     const bg = c.createLinearGradient(10, 5, tipX, -5);
     bg.addColorStop(0, col.core);
@@ -1499,9 +1735,37 @@
     if (!m) return;
     const reforming = G.reform > 0;
     const prog = m.atk ? 1 : 0;
+    const wind = m.wind > 0 ? 1 - m.wind / (m.windMax || 0.3) : 0;
     const alpha = reforming ? 0.6 + 0.22 * Math.sin(t * 26) : 0.92;
-    drawFighter(ctx, m.x, m.y, m.aim, "mirror", prog, alpha, reducedMotion() ? 0 : t);
+    if (wind > 0) drawTelegraph(ctx, m.x, m.y, m.attackAim, wind, t);
+    drawFighter(ctx, m.x, m.y, m.aim, "mirror", prog, alpha, reducedMotion() ? 0 : t, wind);
     if (reforming) drawShield(ctx, m.x, m.y, G.reform / REFORM);
+  }
+
+  // semnalul dinaintea loviturii: arcul în care va lovi adversarul + inelul care se strânge
+  function drawTelegraph(c, x, y, aim, frac, tNow) {
+    const calm = reducedMotion();
+    const pulse = calm ? 0.5 : 0.5 + 0.5 * Math.sin(tNow * 28);
+    c.save();
+    c.translate(x, y);
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.arc(0, 0, RANGE, aim - ARC / 2, aim + ARC / 2);
+    c.closePath();
+    c.fillStyle = `rgba(255,120,96,${0.08 + 0.16 * frac + 0.05 * pulse})`;
+    c.fill();
+    c.beginPath();
+    c.arc(0, 0, RANGE, aim - ARC / 2, aim + ARC / 2);
+    c.strokeStyle = `rgba(255,170,140,${0.3 + 0.5 * frac})`;
+    c.lineWidth = 2.5;
+    c.stroke();
+    c.beginPath();
+    c.arc(0, 0, 48 - 18 * frac, -Math.PI / 2, -Math.PI / 2 + frac * TAU);
+    c.strokeStyle = `rgba(255,200,160,${0.45 + 0.45 * frac})`;
+    c.lineWidth = 3;
+    c.lineCap = "round";
+    c.stroke();
+    c.restore();
   }
 
   function drawShield(c, x, y, frac) {
@@ -1633,7 +1897,7 @@
     ctx.fillText(t("you"), M, 64 * UI + INS.t);
     ctx.textAlign = "right";
     ctx.fillStyle = "rgba(160,225,255,0.75)";
-    ctx.fillText(t(G.mode === "friend" ? "friend" : "mirror"), MR, 64 * UI + INS.t);
+    ctx.fillText(t(G.mode === "friend" ? "friend" : G.mode === "rival" ? "rival" : "mirror"), MR, 64 * UI + INS.t);
     ctx.restore();
 
     // timpul
@@ -1665,7 +1929,7 @@
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const hintText = t(G.mode === "friend" ? "hint_friend" : "hint");
+      const hintText = t(G.mode === "friend" ? "hint_friend" : G.mode === "rival" ? "hint_rival" : "hint");
       let hs = 15 * UI;                      // dacă nu încape pe lățime, textul se micșorează
       ctx.font = `${hs}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
       const hm = ctx.measureText(hintText);
