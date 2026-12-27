@@ -389,7 +389,10 @@ AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
   fantomei: aceleași mișcări și lovituri, fără întârziere de 3 s; tu pornești sus.
   HUD „PRIETEN”, texte de final pentru modul prieten, indiciu propriu. Testat în
   Chromium (flux complet, link stricat, telefon 844×390, zero erori) + Node A–D.
-  Capturi noi în `assets/preview/`. Cache-busting: `?v=9`.
+  Capturi noi în `assets/preview/`. Cache-busting: `?v=9`. Verificat și pe link-ul
+  live GitHub Pages: link generat de 109 caractere, copiat în clipboard („Link
+  copied!”), deschis în pagină nouă → banner de provocare, duel cu fantoma care se
+  mișcă și lovește (sunet `swing` în jurnal), zero erori, zero cereri eșuate.
 - **27.12.2026** — Git + Pages: repo-ul `Alinutzu/Oglinda` a fost urcat (`main` +
   `develop`). Pages a refuzat pe privat (plan gratuit); prima dată ai zis să rămână
   privat, apoi ai zis să fie public. Acum e **public**, Pages pornește pe `main` /
