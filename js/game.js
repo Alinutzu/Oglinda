@@ -87,6 +87,11 @@
     mirrorHitIds: new Set(),
     result: null,
     paused: false,
+    mode: "mirror",           // mirror = oglinda ta | friend = fantoma prietenului
+    nextMode: "mirror",       // cu ce mod pornește următoarea rundă din meniu
+    foe: null,                // fantoma prietenului (eșantioane decodate din link)
+    foeState: null,           // starea fantomei în timpul rundei
+    ghostRec: [],             // ce ai jucat acum, pentru provocarea trimisă
     particles: [],
     trailP: [], trailM: [],
     shake: 0, flash: 0, flashColor: "255,255,255",
@@ -109,6 +114,12 @@
   const btnPause = document.getElementById("btn-pause");
   const elReplay = document.getElementById("replay");
   const rctx = elReplay && elReplay.getContext ? elReplay.getContext("2d") : null;
+  const btnNormal = document.getElementById("btn-normal");
+  const challengeBox = document.getElementById("challenge-box");
+  const btnShare = document.getElementById("btn-share");
+  const shareBox = document.getElementById("share-box");
+  const shareMsg = document.getElementById("share-msg");
+  const shareLink = document.getElementById("share-link");
 
   // orice sunet din timpul rundei e notat, ca să poată fi redat la reluare
   const snd = (name, opts) => {
@@ -127,8 +138,19 @@
     const unlock = () => { if (SFX) SFX.unlock(); };
     window.addEventListener("pointerdown", unlock, { once: true });
     window.addEventListener("keydown", unlock, { once: true });
-    btnStart.addEventListener("click", startRound);
-    btnRetry.addEventListener("click", startRound);
+    btnStart.addEventListener("click", () => startRound(G.nextMode));
+    btnRetry.addEventListener("click", () => startRound(G.mode));
+    if (btnNormal) {
+      btnNormal.addEventListener("click", () => {
+        unlock();
+        snd("ui", { reverb: 0.12 });
+        G.nextMode = "mirror";
+        updateStartUI();
+      });
+    }
+    if (btnShare) btnShare.addEventListener("click", shareChallenge);
+    if (shareLink) shareLink.addEventListener("focus", () => shareLink.select());
+    loadChallenge();
     if (btnPause) {
       btnPause.addEventListener("click", () => {
         if (G.state !== "playing") return;
@@ -248,9 +270,9 @@
         }
         if (e.repeat) return;
         if (G.state === "menu") {
-          startRound();
+          startRound(G.nextMode);
         } else if (G.state === "ended" && G.endAge > 0.4) {
-          startRound();
+          startRound(G.mode);
         }
       }
     });
@@ -361,18 +383,26 @@
   }
 
   // ---------------------------------------------------------------- runda
-  function startRound() {
+  function startRound(mode) {
+    mode = mode === "friend" && G.foe && G.foe.length ? "friend" : "mirror";
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (SFX) SFX.unlock();
+    G.mode = mode;
+    G.nextMode = mode;
     G.state = "playing";
     G.tick = 0;
     G.timer = ROUND_TIME;
-    G.wake = DELAY;
+    G.wake = mode === "friend" ? 0 : DELAY;
     G.mirrorAtkSig = 0;
     G.lastSec = ROUND_TIME;
     G.endAge = 0;
-    G.player = { x: CX, y: CY + 40, aim: 0, atkId: 0, atkTimer: 0, cd: 0 };
+    // în modul prieten, tu pornești de sus, fantoma din locul ei înregistrat (jos)
+    G.player = { x: CX, y: CY + (mode === "friend" ? -40 : 40), aim: 0, atkId: 0, atkTimer: 0, cd: 0 };
     G.mirror = null;
+    G.ghostRec = [];
+    G.foeState = mode === "friend"
+      ? { x: CX, y: CY + 40, aim: 0, atk: false, atkTimer: 0, atkId: 0, attackAim: 0, prevAtk: false }
+      : null;
     G.history = new Array(HLEN);
     G.playerHp = HP_MAX;
     G.mirrorHp = MIRROR_HP;
@@ -400,8 +430,12 @@
     G.touch.held = false;
     elStart.classList.add("hidden");
     elEnd.classList.add("hidden");
-    elEnd.classList.remove("win", "lose");
+    elEnd.classList.remove("win", "lose", "sharing");
+    if (btnShare) btnShare.hidden = true;
+    if (shareBox) shareBox.classList.add("hidden");
+    if (shareMsg) delete shareMsg.dataset.key;
     updatePauseBtn();
+    updateStartUI();
     if (SFX) {
       SFX.startMusic();
       snd("start", { reverb: 0.35 });
@@ -409,12 +443,14 @@
   }
 
   function endRound(outcome, reason) {
+    if (G.player && G.tick % 3 !== 0) recordGhostSample(G.player, G.player.atkTimer > 0);
     G.state = "ended";
     G.result = { outcome, reason };
     G.endAge = 0;
     G.paused = false;
     updateEndTexts();
     updatePauseBtn();
+    if (btnShare) btnShare.hidden = !(G.ghostRec && G.ghostRec.length >= 21);
     elEnd.classList.remove("hidden");
     if (SFX) {
       SFX.stopMusic(0.9);
@@ -453,16 +489,26 @@
     const win = G.result.outcome === "win";
     elEnd.classList.toggle("win", win);
     elEnd.classList.toggle("lose", !win);
-    elEndTitle.textContent = win ? t("win_title") : t("lose_title");
+    const fr = G.mode === "friend";
+    elEndTitle.textContent = win ? t("win_title") : t(fr ? "lose_title_friend" : "lose_title");
     elEndSub.textContent = win
-      ? t("win_sub")
-      : (G.result.reason === "time" ? t("lose_time_sub") : t("lose_hp_sub"));
+      ? t(fr ? "win_sub_friend" : "win_sub")
+      : (G.result.reason === "time" ? t(fr ? "lose_time_sub_friend" : "lose_time_sub") : t(fr ? "lose_hp_sub_friend" : "lose_hp_sub"));
   }
 
   window.onLangChange = function () {
     if (G.state === "ended") updateEndTexts();
     updatePauseBtn();
+    updateStartUI();
+    updateShareText();
   };
+
+  function updateStartUI() {
+    const challenge = !!(G.foe && G.nextMode === "friend");
+    if (btnStart) btnStart.textContent = t(challenge ? "start_challenge" : "start");
+    if (btnNormal) btnNormal.classList.toggle("hidden", !challenge);
+    if (challengeBox) challengeBox.classList.toggle("hidden", !challenge);
+  }
 
   function updatePauseBtn() {
     if (!btnPause) return;
@@ -491,6 +537,176 @@
       if (SFX) SFX.resume();
     }
     updatePauseBtn();
+  }
+
+  // ---------------------------------------------------------------- fantoma prietenului
+  function aimToQ(a) { let q = Math.round((a / TAU) * 64); q %= 64; if (q < 0) q += 64; return q; }
+  function qToAim(q) { return (q / 64) * TAU; }
+
+  function recordGhostSample(p, attacking) {
+    if (!p || G.ghostRec.length >= 1200) return;
+    G.ghostRec.push({ x: Math.round(p.x - CX), y: Math.round(p.y - CY), aim: p.aim, atk: !!attacking });
+  }
+
+  // fantoma se mișcă exact pe unde a jucat prietenul și lovește când a lovit el
+  function updateFriendFoe(p) {
+    const F = G.foeState, foe = G.foe, n = foe.length;
+    const k = Math.min(n - 1, Math.floor(G.tick / 3));
+    const a = foe[k];
+    const b = foe[Math.min(n - 1, k + 1)];
+    const frac = k >= n - 1 ? 0 : (G.tick - k * 3) / 3;
+    F.x = CX + a.x + (b.x - a.x) * frac;
+    F.y = CY + a.y + (b.y - a.y) * frac;
+    F.aim = a.aim;
+    if (a.atk && !F.prevAtk) {
+      F.atkId++;
+      F.atkTimer = ATTACK_ACTIVE;
+      F.attackAim = a.aim;
+      snd("swing", { rate: 0.80, lowpass: 1800, gain: 0.62, reverb: 0.55, pan: panFor(F.x) });
+    }
+    F.prevAtk = a.atk;
+    if (F.atkTimer > 0) F.atkTimer = Math.max(0, F.atkTimer - STEP);
+    F.atk = F.atkTimer > 0;
+    G.mirror = F;
+
+    if (F.atk && !G.playerHitIds.has(F.atkId) && G.playerInv <= 0 &&
+        inArc(F.x, F.y, F.attackAim, p.x, p.y)) {
+      G.playerHitIds.add(F.atkId);
+      hurtPlayer();
+    }
+    if (G.playerInv <= 0) {
+      const dx = p.x - F.x, dy = p.y - F.y;
+      if (dx * dx + dy * dy < CONTACT_R * CONTACT_R) hurtPlayer();
+    }
+  }
+
+  // codul fantomei: date -> text scurt (base64url), cu compresie dacă browserul știe
+  function b64urlEncode(u8) {
+    let s = "";
+    for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64urlDecode(str) {
+    if (typeof atob !== "function") return null;
+    const b = String(str).replace(/-/g, "+").replace(/_/g, "/");
+    const s = atob(b + "=".repeat((4 - (b.length % 4)) % 4));
+    const u8 = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i);
+    return u8;
+  }
+  async function deflateBytes(u8) {
+    if (typeof CompressionStream !== "function" || typeof Blob !== "function" || typeof Response !== "function") return null;
+    try {
+      const st = new Blob([u8]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+      return new Uint8Array(await new Response(st).arrayBuffer());
+    } catch (e) { return null; }
+  }
+  async function inflateBytes(u8) {
+    if (typeof DecompressionStream !== "function" || typeof Blob !== "function" || typeof Response !== "function") return null;
+    try {
+      const st = new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return new Uint8Array(await new Response(st).arrayBuffer());
+    } catch (e) { return null; }
+  }
+  function ghostToBytes(samples) {
+    const n = Math.min(samples.length, 1200);
+    if (n < 1) return null;
+    const out = new Uint8Array(9 + 3 * (n - 1));
+    const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    let o = 0;
+    out[o++] = 0x4F; out[o++] = 0x31; // "O1"
+    out[o++] = n & 255; out[o++] = (n >> 8) & 255;
+    let px = cl(Math.round(samples[0].x), -300, 300), py = cl(Math.round(samples[0].y), -300, 300);
+    out[o++] = px & 255; out[o++] = (px >> 8) & 255;
+    out[o++] = py & 255; out[o++] = (py >> 8) & 255;
+    out[o++] = (aimToQ(samples[0].aim) << 1) | (samples[0].atk ? 1 : 0);
+    for (let i = 1; i < n; i++) {
+      const nx = cl(Math.round(samples[i].x), -300, 300), ny = cl(Math.round(samples[i].y), -300, 300);
+      out[o++] = cl(nx - px, -127, 127) & 255;
+      out[o++] = cl(ny - py, -127, 127) & 255;
+      out[o++] = (aimToQ(samples[i].aim) << 1) | (samples[i].atk ? 1 : 0);
+      px = nx; py = ny;
+    }
+    return out;
+  }
+  function ghostFromBytes(u8) {
+    if (!u8 || u8.length < 9) return null;
+    if (u8[0] !== 0x4F || u8[1] !== 0x31) return null;
+    const n = u8[2] | (u8[3] << 8);
+    if (n < 1 || n > 1200 || u8.length < 9 + 3 * (n - 1)) return null;
+    let o = 4;
+    const rd16 = () => { const v = u8[o] | (u8[o + 1] << 8); o += 2; return v > 32767 ? v - 65536 : v; };
+    const rd8 = () => { const v = u8[o++]; return v > 127 ? v - 256 : v; };
+    const okPos = (x, y) => Math.abs(x) <= 280 && Math.abs(y) <= 280 && Math.hypot(x, y) <= ARENA_R + 10;
+    let x = rd16(), y = rd16(), ab = u8[o++];
+    if (!okPos(x, y)) return null;
+    const list = [{ x: x, y: y, aim: qToAim(ab >> 1), atk: !!(ab & 1) }];
+    for (let i = 1; i < n; i++) {
+      x += rd8(); y += rd8(); ab = u8[o++];
+      if (!okPos(x, y)) return null;
+      list.push({ x: x, y: y, aim: qToAim(ab >> 1), atk: !!(ab & 1) });
+    }
+    return list;
+  }
+  async function encodeGhost(samples) {
+    const raw = ghostToBytes(samples);
+    if (!raw || typeof btoa !== "function") return null;
+    const packed = await deflateBytes(raw);
+    if (packed && packed.length > 2 && packed.length < raw.length) {
+      const out = new Uint8Array(packed.length + 1); out[0] = 1; out.set(packed, 1);
+      return b64urlEncode(out);
+    }
+    const out = new Uint8Array(raw.length + 1); out[0] = 0; out.set(raw, 1);
+    return b64urlEncode(out);
+  }
+  async function decodeGhost(code) {
+    const bytes = b64urlDecode(code);
+    if (!bytes || bytes.length < 2) return null;
+    if (bytes[0] === 1) return ghostFromBytes(await inflateBytes(bytes.subarray(1)));
+    if (bytes[0] === 0) return ghostFromBytes(bytes.subarray(1));
+    return null;
+  }
+
+  async function loadChallenge() {
+    try {
+      if (typeof location === "undefined" || !location.hash) return;
+      const h = location.hash, i = h.indexOf("g=");
+      if (i < 0) return;
+      let code = h.slice(i + 2).split("&")[0];
+      try { code = decodeURIComponent(code); } catch (e) {}
+      if (!code || code.length > 8000) return;
+      const samples = await decodeGhost(code);
+      if (samples && samples.length >= 21) {
+        G.foe = samples;
+        G.nextMode = "friend";
+        updateStartUI();
+      }
+    } catch (e) {}
+  }
+
+  async function shareChallenge() {
+    if (!G.ghostRec || G.ghostRec.length < 21) return;
+    const code = await encodeGhost(G.ghostRec);
+    if (!code) return;
+    const base = (typeof location !== "undefined" && location.origin && location.origin !== "null")
+      ? location.origin + location.pathname : "";
+    const link = base + "#g=" + code;
+    if (shareLink) shareLink.value = link;
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(link); ok = true; }
+    } catch (e) {}
+    if (!ok && shareLink) {
+      try { shareLink.focus(); shareLink.select(); ok = !!(document.execCommand && document.execCommand("copy")); } catch (e) {}
+    }
+    if (shareMsg) { shareMsg.dataset.key = ok ? "share_copied" : "share_manual"; shareMsg.textContent = t(shareMsg.dataset.key); }
+    elEnd.classList.add("sharing");
+    if (shareBox) shareBox.classList.remove("hidden");
+    snd("ui", { reverb: 0.1 });
+  }
+
+  function updateShareText() {
+    if (shareMsg && shareMsg.dataset.key) shareMsg.textContent = t(shareMsg.dataset.key);
   }
 
   // ---------------------------------------------------------------- simulare
@@ -615,11 +831,14 @@
     G.history[G.tick % HLEN] = {
       x: p.x, y: p.y, aim: p.aim, atk: attacking, atkId: attacking ? p.atkId : 0
     };
+    if (G.tick % 3 === 0) recordGhostSample(p, attacking);
 
     if (G.state !== "playing") { G.tick++; return; }
 
-    // oglinda = ce ai făcut acum 3 secunde
-    if (G.tick >= DELAY_TICKS) {
+    // adversarul: oglinda ta (3 s întârziere) sau fantoma prietenului (modul provocare)
+    if (G.mode === "friend" && G.foe && G.foeState) {
+      updateFriendFoe(p);
+    } else if (G.tick >= DELAY_TICKS) {
       const s = G.history[(G.tick - DELAY_TICKS) % HLEN];
       if (s) {
         G.mirror = s;
@@ -1414,7 +1633,7 @@
     ctx.fillText(t("you"), M, 64 * UI + INS.t);
     ctx.textAlign = "right";
     ctx.fillStyle = "rgba(160,225,255,0.75)";
-    ctx.fillText(t("mirror"), MR, 64 * UI + INS.t);
+    ctx.fillText(t(G.mode === "friend" ? "friend" : "mirror"), MR, 64 * UI + INS.t);
     ctx.restore();
 
     // timpul
@@ -1446,16 +1665,17 @@
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      const hintText = t(G.mode === "friend" ? "hint_friend" : "hint");
       let hs = 15 * UI;                      // dacă nu încape pe lățime, textul se micșorează
       ctx.font = `${hs}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
-      const hm = ctx.measureText(t("hint"));
+      const hm = ctx.measureText(hintText);
       const hw = (hm && hm.width) || 0;
       if (hw > W - 40) {
         hs = hs * (W - 40) / hw;
         ctx.font = `${hs}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
       }
       ctx.fillStyle = `rgba(230,222,255,${a})`;
-      ctx.fillText(t("hint"), CX, H - 34 * UI - INS.b);
+      ctx.fillText(hintText, CX, H - 34 * UI - INS.b);
       ctx.restore();
     }
   }
