@@ -602,6 +602,11 @@ lor.** Aici rămâne lista scurtă:
   Teste Node noi (`ch_check.js`, C1–C13) + bot care câștigă toate camerele cu oglindă
   (7,6–12,1 s); Chromium (desktop + 844×390 + 390×844 + 360×640, zero erori); testele
   vechi trec. Capturi noi în `assets/preview/`. `?v=11`.
+- **27.12.2026** — Verificat live pe GitHub Pages (după contopirea în `main`): pagina
+  încarcă `?v=11`, butonul „Capitolul 1 · ★ 0/24", camera 1 pornește (`layout three`,
+  3 viață), câștig cu ★★★ → „Camera următoare" duce în camera 2 (`layout none`),
+  în camera 4 oglinda oglindită e la −202 față de centru când jucătorul e la +203
+  (eroare 0), stelele se salvează (`[3,0,…]`). Zero erori, zero cereri eșuate.
 
 ## 17. Viziunea pe termen lung (27.12.2026, spusă la cererea ta)
 
