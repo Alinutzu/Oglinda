@@ -74,6 +74,8 @@ ideea și a pierdut la partea de joc. Noi atacăm tocmai partea de joc.
 | Rivalul (v0.10, B) | Mod nou „Duel cu rivalul": adversar adevărat (nu înregistrare) care se învârte, intră la atac, se ferește, te prinde după ce lovești în gol; are același semnal de 0,45 s, refacere 3 s după ce îl lovești, e descoperit 0,36 s după ce lovește. Buton „Meniu" pe ecranul de final (acum sunt 3 moduri). | 27.12.2026 |
 | Server pentru PvP live (decizie) | **Supabase Realtime** întâi (îl ai deja; fără server de întreținut; limite gratuite: 200 conexiuni, 100 mesaje/s, 2M/lună; proiectul gratuit se pune pe pauză după o săptămână fără activitate). **Oracle free tier** (Node + camere în memorie) doar dacă limitele devin strâmte. **Vercel: nu** pentru duel (conexiunea WebSocket se închide după 5 min pe planul gratuit; starea camerei nu se păstrează între instanțe). | 27.12.2026 |
 | Direcția pe termen lung | Vezi secțiunea 17: capitole cu reguli sucite ale oglinzii → Oglinda zilei → fantoma care luptă pentru tine → PvP live; Steam după demo itch. | 27.12.2026 |
+| Capitolul 1 (v0.11) | Buton „Capitolul 1 · ★ x/24” pe ecranul de start: 8 camere cu reguli sucite ale oglinzii (întârziere 5 s / 1,5 s, fără stâlpi, oglindă oglindită, un stâlp mare, doi stâlpi, examen cu rivalul), 3 stele pe cameră, salvare locală, „Camera următoare”. Fără meniu de hărți: stâlpii țin de cameră. | 27.12.2026 |
+| Idei + poarta itch | Toate ideile noi se strâng în `IDEI.md`. Jocul merge pe itch.io (demo în browser) după ce: Capitolul 1 merge cap-coadă, 3–5 prieteni au jucat fără explicații, zero P1, telefon real, pagina gata. Nu așteptăm Capitolul 2, Oglinda zilei sau PvP; ele vin după reacțiile de pe itch. | 27.12.2026 |
 
 ## 6. Cum se joacă (v0.2 — prototip 1.1)
 
@@ -155,6 +157,43 @@ traseu te ajunge din urmă.
   8/8 în 10–12 s; bot „omenesc" (reacție 0,22–0,36 s) câștigă 8–10 din 12, în ~20 s.
 - Ecranul de final are acum și butonul „Meniu" (întoarcere la start, cu modurile rearanjate).
 
+### 6d. Capitolul 1 (v0.11, butonul „Capitolul 1 · ★ 0/24")
+
+- Buton nou pe ecranul de start: „Capitolul 1 · ★ x/24" (x = stelele luate). Ascuns
+  când ai o provocare de la prieten.
+- 8 camere care curg una după alta: „Camera următoare" (buton principal) sau Enter.
+  Stelele se salvează în browser (`localStorage: oglinda_ch1`, 0–3 pe cameră); capitolul
+  reia de la prima cameră nesalvată; după ce ai 8/8, reia de la camera 1.
+- **Stele:** 1 = câștigi camera; 2 = câștigi fără să fii lovit; 3 = câștigi sub par
+  (timpul camerei). Ecranul de final arată stelele (★★☆); la capitolul terminat, totalul
+  („★ 24 / 24").
+- **Camerele:**
+  1. **Trezirea** — 3 s, 3 stâlpi, 3 viață, par 20 s.
+  2. **Arena goală** — fără stâlpi, 3 s, 3 viață, par 20 s.
+  3. **Mai târziu** — oglinda vine cu 5 s în urmă, 3 stâlpi, 3 viață, par 24 s.
+  4. **Oglinda oglindită** — poziția și țintirea sunt inversate stânga-dreapta față de
+     centru; 3 s, 3 stâlpi (simetrici, ca oglinda oglindită să nu intre în stâlpi),
+     3 viață, par 22 s.
+  5. **Fulger** — întârziere 1,5 s, 3 stâlpi, 3 viață, par 22 s.
+  6. **Stâlpul** — un stâlp mare (r 40) sus la centru; 3 s, 3 viață, par 20 s.
+  7. **Doi stâlpi** — doi stâlpi (r 28) la stânga și dreapta; 3 s, 4 viață, par 24 s.
+  8. **Examen: rivalul** — rivalul AI (ca modul rival), 4 viață, 3 stâlpi, par 30 s;
+     jucătorul pornește jos, ca la rival.
+- La finalul capitolului: „Capitolul 1 — terminat" / „Gata primul capitol. Capitolul 2
+  vine în curând." + totalul stelelor; plus „Încearcă din nou" (reia examenul) și „Meniu".
+- Butonul de provocare (share) e ascuns în capitol (linkul nu ține camera).
+- Tehnic: `PILLAR_LAYOUTS` (three, none, one, two), `CH1` (lista camerelor, cu `par`),
+  `G.layout`, `G.roomIdx`, `G.mirrorMax`; istoricul de mișcare e mărit la 5 s (`HLEN`),
+  pentru camera cu întârziere 5 s; `step()` citește camera curentă și poate oglindi
+  poziția și țintirea; `drawReplay` desenează stâlpii camerei.
+- Teste: `ch_check.js` (Node, C1–C13: camere, stele, salvare, oglindă oglindită,
+  examen, bot care câștigă toate cele 7 camere cu oglindă în 7,6–12,1 s); Chromium:
+  meniu, capitol, oglindă oglindită (jucător la +203 → oglinda la −202), câștig ★★★ +
+  „Camera următoare", examen, capitol terminat, RO/EN, 844×390, 390×844, 360×640, zero
+  erori. Toate testele vechi (A, B, margini, portret, provocare) trec.
+- Par-urile sunt estimări (botul câștigă camerele în 7,6–12,1 s; par = ~2×); se reglează
+  din `CH1` în `js/game.js` după ce le joci.
+
 ## 7. Cârligul („pe vino încoa")
 
 - O propoziție: „Te bați cu tine de acum 3 secunde."
@@ -201,9 +240,12 @@ Referințe: Hyper Light Drifter (paletă), Ghostlock (simplitate), Sword & Sworc
 **Mostre:** `assets/preview/` (desktop-menu, desktop-play, desktop-hit, desktop-hurt,
 desktop-win, desktop-lose-replay, desktop-share-challenge, desktop-challenge-menu,
 desktop-friend-play, desktop-friend-win, desktop-friend-telegraph, desktop-rival-telegraph,
-desktop-rival-win, mobile-landscape-menu, mobile-landscape-play, mobile-landscape-lose,
-mobile-landscape-pause, mobile-landscape-challenge-menu, mobile-landscape-share,
-mobile-landscape-rival, mobile-portrait-menu, mobile-portrait-play).
+desktop-rival-win, desktop-chapter-room1, desktop-chapter-room1-en, desktop-chapter-flip,
+desktop-chapter-win, desktop-chapter-exam, desktop-chapter-done, mobile-landscape-menu,
+mobile-landscape-play, mobile-landscape-lose, mobile-landscape-pause,
+mobile-landscape-challenge-menu, mobile-landscape-share, mobile-landscape-rival,
+mobile-landscape-chapter, mobile-landscape-chapter-win, mobile-portrait-menu,
+mobile-portrait-play, mobile-portrait-chapter).
 
 **Semnalul de lovitură (v0.10):** când fantoma prietenului sau rivalul ridică sabia, apare
 un arc portocaliu pe zona în care va lovi (aceeași rază și unghi ca semiluna ta), un inel
@@ -286,6 +328,7 @@ assets/           coperta, iconițele, imaginea de share + capturi în assets/pr
 tools/build_audio.py  cum se fac sunetele din mostrele Sonniss
 AUDIT.md          auditul complet v0.6 (27.12): probleme, dovezi, ordine de reparare
 AUDIT-v0.10.md    auditul complet după A + B (27.12): verificări, boturi, probleme rămase
+IDEI.md           ideile noi + poarta pentru itch.io (când punem demo-ul pe itch)
 .nojekyll         pentru GitHub Pages (fără procesare Jekyll)
 ```
 
@@ -340,6 +383,22 @@ AUDIT-v0.10.md    auditul complet după A + B (27.12): verificări, boturi, prob
     portret 390×844 și 360×640 (finalul cu 3 butoane încape). Zero erori; zero cereri eșuate.
   - i18n: 48 chei RO = 48 EN, toate folosite. Capturile din `assets/preview/` refăcute.
   - Nu am auzit semnalul nou și nu am jucat rivalul cu mâna mea (vezi `AUDIT-v0.10.md`).
+- **v0.11 testat (Capitolul 1):**
+  - Node `ch_check.js` (C1–C13): camerele pornesc cu așezarea și viața lor, stâlpii
+    opresc corect (trei / unul mare / doi), oglinda oglindită e inversată (poziție și
+    țintire), întârzierile 5 s și 1,5 s, stelele 1/2/3, salvarea (maximul păstrat),
+    camera următoare, examenul, capitolul terminat, meniul, engleza, oglinda
+    oglindită rămâne în arenă 10 s de mers la întâmplare; botul câștigă toate cele 7
+    camere cu oglindă (7,6–12,1 s, 0–2 lovituri luate).
+  - Chromium: meniul („Capitolul 1 · ★ 0/24"), capitolul pornește în camera 1,
+    oglinda oglindită (jucător +203 → oglinda −202, eroare 0), câștig ★★★ cu „Camera
+    următoare" („Încearcă din nou" devine secundar), camera 2 pornită, examenul cu
+    rivalul („RIVALUL", 4 viață), „Capitolul 1 — terminat" + „★ 24 / 24", „Meniu",
+    engleza, meniul cu provocare ascunde capitolul (rămâne „Înfruntă fantoma" + „Joacă
+    normal"). Pe 844×390, 390×844, 360×640 toate butoanele încap. Zero erori. Testele
+    vechi de browser (`ab_browser`, `ab_portrait_end`, `ab_edge_browser`) trec.
+  - Capturi noi în `assets/preview/` (desktop-chapter-*, mobile-landscape-chapter*,
+    mobile-portrait-chapter).
 
 ## 13. Etape
 
@@ -366,11 +425,20 @@ AUDIT-v0.10.md    auditul complet după A + B (27.12): verificări, boturi, prob
        link trimis la prieteni. Urmează demo itch.io + clip.
 10. [x] **A + B (v0.10)**: fantoma prietenului cu ochi (semnal + țintă spre tine) și
        rivalul AI; audit complet în `AUDIT-v0.10.md`.
-11. [ ] **Din viziune (secțiunea 17)**, în ordine: capitole cu reguli sucite + 3 stele →
-       Oglinda zilei (Supabase Realtime) → fantoma care luptă pentru tine → PvP live (C).
-12. [ ] **Steam** (după demo itch și după ce jocul are capitole).
+11. [~] **Din viziune (secțiunea 17)**: [x] Capitolul 1 (v0.11, 8 camere cu reguli
+       sucite + 3 stele + salvare + examen cu rivalul). Urmează: test cu prieteni →
+       itch.io → Oglinda zilei (Supabase Realtime) → fantoma care luptă pentru tine →
+       PvP live (C).
+12. [ ] **itch.io**: demo în browser, după condițiile din `IDEI.md` secțiunea 4
+       (Capitolul 1 gata, 3–5 prieteni au jucat, zero P1, telefon real, pagina gata).
+       Înainte de itch nu adăugăm Capitolul 2, server, skinuri.
+13. [ ] **Steam** (după demo itch și după ce jocul are capitole).
 
 ## 14. Idei păstrate pentru mai târziu
+
+**Toate ideile noi (inclusiv cele din cercetare: „Curaj" / milimetric, „Oglinda ajută",
+„Oglinda se sparge în două", „Doar atacul") stau acum în `IDEI.md`, cu cost și etapa
+lor.** Aici rămâne lista scurtă:
 
 - Oglinda zilei: o singură fantomă pentru toți, 24h, clasament (cere server).
 - Fantoma prietenului: [x] prin link (v0.9); rămâne codul de 6 litere, cu server.
@@ -516,6 +584,24 @@ AUDIT-v0.10.md    auditul complet după A + B (27.12): verificări, boturi, prob
   încarcă `?v=10`, butonul „Duel cu rivalul", runda cu rivalul pornește, semnalul apare
   (`wind` 0,45, distanță 71), jucătorul nemișcat e lovit (3→2 viață), zero erori, zero
   cereri eșuate.
+- **27.12.2026** — Tu ai testat A + B: „merg bine, destul de easy". Discuție despre
+  hărți: am zis nu încă (nu ating hook-ul, costă la rival și la linkul de provocare).
+  Ai cerut să caut idei online și să spun ce aș face eu. Research: genul „te bați cu
+  tine" e aglomerat (PARADOX, PAST TENSE, Echo Loop, Ghost Loop, ECHOES — toate cu
+  bile, nu duel); arcadele țin cel mai bine, „fighting" cel mai slab; zilnic + clasament
+  între prieteni readuc lumea; „aproape m-a atins" și combo apar la cele care merg.
+  Am zis: capitole cu camere care curg, 3 stele, Oglinda oglindită, „Curaj", apoi
+  Oglinda zilei, apoi fantoma care luptă pentru tine; nu PvP live, nu hărți separate
+  în meniu. Toate ideile + poarta pentru itch.io sunt în `IDEI.md`.
+- **27.12.2026** — Capitolul 1 (v0.11). Buton „Capitolul 1 · ★ x/24" pe start, 8 camere
+  (Trezirea, Arena goală, Mai târziu, Oglinda oglindită, Fulger, Stâlpul, Doi stâlpi,
+  Examen: rivalul), 3 stele pe cameră (câștig, fără lovitură, sub par), salvare în
+  `localStorage: oglinda_ch1`, „Camera următoare" / Enter, ecran „Capitolul 1 — terminat"
+  cu totalul stelelor. Așezări noi de stâlpi (`PILLAR_LAYOUTS`) folosite doar în camere;
+  oglinda oglindită întoarce poziția și țintirea față de centru; istoric mărit la 5 s.
+  Teste Node noi (`ch_check.js`, C1–C13) + bot care câștigă toate camerele cu oglindă
+  (7,6–12,1 s); Chromium (desktop + 844×390 + 390×844 + 360×640, zero erori); testele
+  vechi trec. Capturi noi în `assets/preview/`. `?v=11`.
 
 ## 17. Viziunea pe termen lung (27.12.2026, spusă la cererea ta)
 
@@ -525,9 +611,10 @@ servească ideea asta.
 **Stadiile, în ordine:**
 1. Duel single-player complet — făcut acum (A + B).
 2. „Oglinda" ca joc: capitole scurte, fiecare cu o regulă sucită a oglinzii (întârziere
-   1 s, 5 s, doar atacul, se sparge în două, un șef care nu te mai copiază), 25–30 de
-   camere, 3 stele fiecare (termini, termini fără să fii lovit, termini repede) + salvare
-   locală + 3–4 propoziții de poveste între capitole.
+   1,5 s / 5 s, fără stâlpi, doar atacul, se sparge în două, un șef care nu te mai
+   copiază), 25–30 de camere, 3 stele fiecare (termini, termini fără să fii lovit,
+   termini repede) + salvare locală + 3–4 propoziții de poveste între capitole.
+   **Capitolul 1 e făcut (v0.11, 8 camere; vezi 6d).**
 3. „Oglinda zilei": aceeași oglindă pentru toți, o încercare pe zi, timp/viață comparate,
    cartonaș de partajat (Supabase Realtime; fără server de întreținut).
 4. „Fantoma ta luptă pentru tine": prietenii se bat cu fantoma ta, tu vezi câte dueluri

@@ -378,6 +378,16 @@ body {
   color: rgba(226, 220, 250, .88);
 }
 
+/* Stelele din capitolul 1 (pe ecranul de final). */
+.end-stars {
+  margin: 0;
+  font-size: clamp(20px, 4.4vmin, 38px);
+  line-height: 1;
+  letter-spacing: .14em;
+  color: #ffd88a;
+  text-shadow: 0 0 22px rgba(255, 180, 80, .5);
+}
+
 /* Reluarea scurtă de la finalul rundei. */
 .replay {
   display: block;

@@ -28,6 +28,30 @@
     { dx: 0, dy: 145, r: 24 }
   ];
   let PILLARS = [];
+  // așezări de stâlpi (capitolul 1)
+  const PILLAR_LAYOUTS = {
+    three: PILLAR_OFFSETS,
+    none: [],
+    one: [{ dx: 0, dy: -90, r: 40 }],
+    two: [{ dx: -115, dy: 20, r: 28 }, { dx: 115, dy: 20, r: 28 }]
+  };
+  // Capitolul 1: 8 camere. Fiecare are o regulă sucită a oglinzii.
+  // par = timpul (secunde) sub care iei a treia stea.
+  const CH1 = [
+    { layout: "three", delay: 3, hp: 3, par: 20 },
+    { layout: "none", delay: 3, hp: 3, par: 20 },
+    { layout: "three", delay: 5, hp: 3, par: 24 },
+    { layout: "three", delay: 3, hp: 3, par: 22, flip: true },
+    { layout: "three", delay: 1.5, hp: 3, par: 22 },
+    { layout: "one", delay: 3, hp: 3, par: 20 },
+    { layout: "two", delay: 3, hp: 4, par: 24 },
+    { layout: "three", rival: true, hp: 4, par: 30 }
+  ];
+  for (let i = 0; i < CH1.length; i++) {
+    CH1[i].nameKey = "ch1_r" + (i + 1) + "_name";
+    CH1[i].hintKey = "ch1_r" + (i + 1) + "_hint";
+  }
+  const CH1_SAVE = "oglinda_ch1";
   const SPEED = 225;              // pixeli / secundă
   const RANGE = 78;               // de la centrul tău la centrul țintei
   const ARC = Math.PI * 0.62;     // unghiul loviturii
@@ -36,7 +60,8 @@
   const ATTACK_BUFFER = 0.15;     // cât ținem minte un click
   const DELAY = 3.0;              // cât de veche e fantoma
   const DELAY_TICKS = Math.round(DELAY * 60);
-  const HLEN = DELAY_TICKS + 2;
+  const MAX_DELAY = 5.0;          // cea mai lungă întârziere a oglinzii (capitolul 1)
+  const HLEN = Math.round(MAX_DELAY * 60) + 2;
   const HP_MAX = 3;               // viața ta
   const MIRROR_HP = 4;            // viața oglinzii
   const ROUND_TIME = 45;          // secunde
@@ -100,8 +125,11 @@
     mirrorHitIds: new Set(),
     result: null,
     paused: false,
-    mode: "mirror",           // mirror = oglinda ta | friend = fantoma prietenului | rival = duel
+    mode: "mirror",           // mirror = oglinda ta | friend = fantoma prietenului | rival = duel | chapter = capitolul 1
     nextMode: "mirror",       // cu ce mod pornește următoarea rundă din meniu
+    layout: "three",          // așezarea stâlpilor din camera curentă
+    roomIdx: 0,               // camera din capitolul 1
+    mirrorMax: MIRROR_HP,     // câte puncte are adversarul în camera curentă
     foe: null,                // fantoma prietenului (eșantioane decodate din link)
     foeState: null,           // starea fantomei în timpul rundei
     rival: null,              // starea rivalului (modul rival)
@@ -136,6 +164,9 @@
   const shareLink = document.getElementById("share-link");
   const btnRival = document.getElementById("btn-rival");
   const btnMenu = document.getElementById("btn-menu");
+  const btnChapter = document.getElementById("btn-chapter");
+  const btnNext = document.getElementById("btn-next");
+  const elEndStars = document.getElementById("end-stars");
 
   // orice sunet din timpul rundei e notat, ca să poată fi redat la reluare
   const snd = (name, opts) => {
@@ -169,6 +200,20 @@
         unlock();
         snd("ui", { reverb: 0.12 });
         startRound("rival");
+      });
+    }
+    if (btnChapter) {
+      btnChapter.addEventListener("click", () => {
+        unlock();
+        snd("ui", { reverb: 0.12 });
+        startChapter();
+      });
+    }
+    if (btnNext) {
+      btnNext.addEventListener("click", () => {
+        if (G.state !== "ended" || G.mode !== "chapter") return;
+        unlock();
+        startRound("chapter", G.roomIdx + 1);
       });
     }
     if (btnMenu) {
@@ -228,6 +273,45 @@
     if (G.touch.aim) { G.touch.aim.x += dx; G.touch.aim.y += dy; }
   }
 
+  // așezarea stâlpilor pentru camera curentă (sau cea normală: trei stâlpi)
+  function setLayout(name) {
+    G.layout = PILLAR_LAYOUTS[name] ? name : "three";
+    PILLARS = PILLAR_LAYOUTS[G.layout].map((p) => ({ x: CX + p.dx, y: CY + p.dy, r: p.r }));
+  }
+
+  // capitolul 1: camera curentă și stelele salvate în browser
+  function curRoom() {
+    return G.mode === "chapter" ? (CH1[G.roomIdx] || CH1[0]) : null;
+  }
+  function loadChapterStars() {
+    try {
+      if (typeof localStorage === "undefined") return [];
+      const raw = localStorage.getItem(CH1_SAVE);
+      const a = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(a)) return [];
+      return a.map((v) => Math.max(0, Math.min(3, Math.floor(+v) || 0)));
+    } catch (e) { return []; }
+  }
+  function saveChapterStars(stars) {
+    try { if (typeof localStorage !== "undefined") localStorage.setItem(CH1_SAVE, JSON.stringify(stars)); } catch (e) {}
+  }
+  function chapterTotalStars() {
+    const s = loadChapterStars();
+    let n = 0;
+    for (let i = 0; i < CH1.length; i++) n += s[i] || 0;
+    return n;
+  }
+  function firstUnclearedRoom() {
+    const s = loadChapterStars();
+    for (let i = 0; i < CH1.length; i++) if (!(s[i] > 0)) return i;
+    return 0;
+  }
+  function startChapter(idx) {
+    G.roomIdx = idx !== undefined ? idx : firstUnclearedRoom();
+    if (G.roomIdx < 0 || G.roomIdx >= CH1.length) G.roomIdx = 0;
+    startRound("chapter");
+  }
+
   function resize() {
     const oldCX = CX, oldCY = CY;
     DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -245,7 +329,7 @@
     }
     CX = W / 2;
     CY = H / 2;
-    PILLARS = PILLAR_OFFSETS.map((p) => ({ x: CX + p.dx, y: CY + p.dy, r: p.r }));
+    setLayout(G.layout);
     if (G.player) shiftWorld(CX - oldCX, CY - oldCY);
     PX = Math.min(cw / W, ch / H);
     UI = Math.max(1, Math.min(1.6, 1 / PX));
@@ -303,7 +387,13 @@
         if (G.state === "menu") {
           startRound(G.nextMode);
         } else if (G.state === "ended" && G.endAge > 0.4) {
-          startRound(G.mode);
+          if (G.mode === "chapter") {
+            // Enter: camera următoare dacă ai câștigat, altfel reiei camera
+            if (G.result && G.result.outcome === "win" && !G.result.chapterDone) startRound("chapter", G.roomIdx + 1);
+            else startRound("chapter");
+          } else {
+            startRound(G.mode);
+          }
         }
       }
     });
@@ -414,32 +504,39 @@
   }
 
   // ---------------------------------------------------------------- runda
-  function startRound(mode) {
-    mode = mode === "friend" && G.foe && G.foe.length ? "friend" : (mode === "rival" ? "rival" : "mirror");
+  function startRound(mode, roomArg) {
+    mode = mode === "friend" && G.foe && G.foe.length ? "friend" : (mode === "rival" ? "rival" : mode === "chapter" ? "chapter" : "mirror");
+    if (mode === "chapter") G.roomIdx = roomArg !== undefined ? roomArg : (G.roomIdx || 0);
+    if (G.roomIdx < 0 || G.roomIdx >= CH1.length) G.roomIdx = 0;
+    const room = mode === "chapter" ? CH1[G.roomIdx] : null;
+    const rivalRoom = !!(room && room.rival);
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (SFX) SFX.unlock();
     G.mode = mode;
-    if (mode !== "rival") G.nextMode = mode;
+    if (mode !== "rival" && mode !== "chapter") G.nextMode = mode;
     G.state = "playing";
     G.tick = 0;
     G.timer = ROUND_TIME;
-    G.wake = mode === "mirror" ? DELAY : 0;
+    const delay = room && !rivalRoom ? room.delay : DELAY;
+    G.wake = (mode === "mirror" || (room && !rivalRoom)) ? delay : 0;
     G.mirrorAtkSig = 0;
     G.lastSec = ROUND_TIME;
     G.endAge = 0;
-    // modul rival: tu jos, rivalul sus. Modul prieten: tu sus, fantoma din locul ei (jos).
-    const py = mode === "friend" ? -40 : mode === "rival" ? 80 : 40;
-    G.player = { x: CX, y: CY + py, aim: mode === "rival" ? -Math.PI / 2 : 0, atkId: 0, atkTimer: 0, cd: 0 };
+    setLayout(room ? room.layout : "three");
+    // modul rival (și examenul): tu jos, rivalul sus. Modul prieten: tu sus, fantoma din locul ei (jos).
+    const py = mode === "friend" ? -40 : (mode === "rival" || rivalRoom) ? 80 : 40;
+    G.player = { x: CX, y: CY + py, aim: (mode === "rival" || rivalRoom) ? -Math.PI / 2 : 0, atkId: 0, atkTimer: 0, cd: 0 };
     G.mirror = null;
     G.ghostRec = [];
     G.foeState = mode === "friend"
       ? { x: CX, y: CY + 40, aim: 0, atk: false, atkTimer: 0, atkId: 0, attackAim: 0, prevAtk: false,
           wind: 0, windMax: FOE_WINDUP, cd: 0 }
       : null;
-    G.rival = mode === "rival" ? newRival() : null;
+    G.rival = (mode === "rival" || rivalRoom) ? newRival() : null;
     G.history = new Array(HLEN);
     G.playerHp = HP_MAX;
-    G.mirrorHp = MIRROR_HP;
+    G.mirrorMax = room && room.hp ? room.hp : MIRROR_HP;
+    G.mirrorHp = G.mirrorMax;
     G.playerInv = 0;
     G.reform = 0;
     G.playerHitIds = new Set();
@@ -468,6 +565,9 @@
     if (btnShare) btnShare.hidden = true;
     if (shareBox) shareBox.classList.add("hidden");
     if (shareMsg) delete shareMsg.dataset.key;
+    if (btnNext) btnNext.classList.add("hidden");
+    if (elEndStars) { elEndStars.classList.add("hidden"); elEndStars.textContent = ""; }
+    if (btnRetry) { btnRetry.classList.remove("btn-link"); btnRetry.textContent = t("retry"); }
     updatePauseBtn();
     updateStartUI();
     if (SFX) {
@@ -482,9 +582,25 @@
     G.result = { outcome, reason };
     G.endAge = 0;
     G.paused = false;
+    const room = curRoom();
+    if (room) {
+      // stele: 1 = ai câștigat, 2 = fără să fii lovit, 3 = sub par (timpul camerei)
+      const win = outcome === "win";
+      let stars = 0;
+      if (win) {
+        stars = 1;
+        if (G.playerHp >= HP_MAX) stars++;
+        if (ROUND_TIME - G.timer <= room.par) stars++;
+        const all = loadChapterStars();
+        while (all.length < CH1.length) all.push(0);
+        if ((all[G.roomIdx] || 0) < stars) { all[G.roomIdx] = stars; saveChapterStars(all); }
+      }
+      G.result.stars = stars;
+      G.result.chapterDone = win && G.roomIdx >= CH1.length - 1;
+    }
     updateEndTexts();
     updatePauseBtn();
-    if (btnShare) btnShare.hidden = !(G.ghostRec && G.ghostRec.length >= 21);
+    if (btnShare) btnShare.hidden = !(G.mode !== "chapter" && G.ghostRec && G.ghostRec.length >= 21);
     elEnd.classList.remove("hidden");
     if (SFX) {
       SFX.stopMusic(0.9);
@@ -523,6 +639,30 @@
     const win = G.result.outcome === "win";
     elEnd.classList.toggle("win", win);
     elEnd.classList.toggle("lose", !win);
+    if (G.mode === "chapter") {
+      const room = curRoom();
+      const done = !!G.result.chapterDone;
+      const sfx = room && room.rival ? "_rival" : "";
+      elEndTitle.textContent = done ? t("ch_done_title") : win ? t("win_title") : t("lose_title" + sfx);
+      elEndSub.textContent = done ? t("ch_done_sub") : win
+        ? t("win_sub" + sfx)
+        : (G.result.reason === "time" ? t("lose_time_sub" + sfx) : t("lose_hp_sub" + sfx));
+      if (elEndStars) {
+        elEndStars.classList.toggle("hidden", !win);
+        if (done) elEndStars.textContent = "★ " + chapterTotalStars() + " / " + (CH1.length * 3);
+        else if (win) {
+          const s = G.result.stars || 0;
+          elEndStars.textContent = "★".repeat(s) + "☆".repeat(3 - s);
+        } else elEndStars.textContent = "";
+      }
+      const hasNext = win && !done;
+      if (btnNext) { btnNext.classList.toggle("hidden", !hasNext); btnNext.textContent = t("next_room"); }
+      if (btnRetry) btnRetry.classList.toggle("btn-link", hasNext);
+      return;
+    }
+    if (btnNext) btnNext.classList.add("hidden");
+    if (elEndStars) { elEndStars.classList.add("hidden"); elEndStars.textContent = ""; }
+    if (btnRetry) { btnRetry.classList.remove("btn-link"); btnRetry.textContent = t("retry"); }
     const sfx = G.mode === "friend" ? "_friend" : G.mode === "rival" ? "_rival" : "";
     elEndTitle.textContent = win ? t("win_title") : t("lose_title" + sfx);
     elEndSub.textContent = win
@@ -542,6 +682,10 @@
     if (btnStart) btnStart.textContent = t(challenge ? "start_challenge" : "start");
     if (btnNormal) btnNormal.classList.toggle("hidden", !challenge);
     if (btnRival) btnRival.classList.toggle("hidden", challenge);
+    if (btnChapter) {
+      btnChapter.classList.toggle("hidden", challenge);
+      btnChapter.textContent = t("chapter1") + " · ★ " + chapterTotalStars() + "/" + (CH1.length * 3);
+    }
     if (challengeBox) challengeBox.classList.toggle("hidden", !challenge);
   }
 
@@ -1066,33 +1210,41 @@
 
     if (G.state !== "playing") { G.tick++; return; }
 
-    // adversarul: oglinda ta (3 s întârziere), fantoma prietenului sau rivalul
+    // adversarul: oglinda ta (3 s întârziere), fantoma prietenului, rivalul sau oglinda din capitol
+    const room = curRoom();
+    const rivalRoom = !!(room && room.rival);
+    const delayTicks = room && !rivalRoom ? Math.round(room.delay * 60) : DELAY_TICKS;
     if (G.mode === "friend" && G.foe && G.foeState) {
       updateFriendFoe(p);
-    } else if (G.mode === "rival" && G.rival) {
+    } else if ((G.mode === "rival" || rivalRoom) && G.rival) {
       updateRival(p);
-    } else if (G.tick >= DELAY_TICKS) {
-      const s = G.history[(G.tick - DELAY_TICKS) % HLEN];
+    } else if (G.tick >= delayTicks) {
+      const s = G.history[(G.tick - delayTicks) % HLEN];
       if (s) {
-        G.mirror = s;
+        // oglinda oglindită: stânga devine dreapta (față de centrul arenei)
+        const flip = !!(room && room.flip);
+        const m = flip
+          ? { x: 2 * CX - s.x, y: s.y, aim: Math.PI - s.aim, atk: s.atk, atkId: s.atkId }
+          : s;
+        G.mirror = m;
 
         // sunetul loviturii oglinzii: aceeași lovitură, dar rece și cu ecou
-        const sig = s.atk ? s.atkId : 0;
+        const sig = m.atk ? m.atkId : 0;
         if (sig && sig !== G.mirrorAtkSig) {
-          snd("swing", { rate: 0.80, lowpass: 1800, gain: 0.62, reverb: 0.55, pan: panFor(s.x) });
+          snd("swing", { rate: 0.80, lowpass: 1800, gain: 0.62, reverb: 0.55, pan: panFor(m.x) });
         }
         G.mirrorAtkSig = sig;
 
-        // lovitura oglinzii = lovitura ta de acum 3 secunde
-        if (s.atk && !G.playerHitIds.has(s.atkId) && G.playerInv <= 0 &&
-            inArc(s.x, s.y, s.aim, p.x, p.y)) {
-          G.playerHitIds.add(s.atkId);
+        // lovitura oglinzii = lovitura ta de acum 3 secunde (sau oglindită)
+        if (m.atk && !G.playerHitIds.has(m.atkId) && G.playerInv <= 0 &&
+            inArc(m.x, m.y, m.aim, p.x, p.y)) {
+          G.playerHitIds.add(m.atkId);
           hurtPlayer();
         }
 
         // nu o atinge
         if (G.playerInv <= 0) {
-          const cdx = p.x - s.x, cdy = p.y - s.y;
+          const cdx = p.x - m.x, cdy = p.y - m.y;
           if (cdx * cdx + cdy * cdy < CONTACT_R * CONTACT_R) hurtPlayer();
         }
       }
@@ -1280,8 +1432,9 @@
     rctx.restore();
 
     // stâlpii
-    for (let i = 0; i < PILLAR_OFFSETS.length; i++) {
-      const po = PILLAR_OFFSETS[i];
+    const poffs = PILLAR_LAYOUTS[G.layout] || PILLAR_OFFSETS;
+    for (let i = 0; i < poffs.length; i++) {
+      const po = poffs[i];
       rctx.beginPath();
       rctx.arc(po.dx + 4, po.dy + 6, po.r, 0, TAU);
       rctx.fillStyle = "rgba(0,0,0,0.35)";
@@ -1887,7 +2040,7 @@
     const MR = W - 34 * UI - INS.r;
     const MT = 34 * UI + INS.t;
     drawPips(M, MT, G.playerHp, HP_MAX, "player", false);
-    drawPips(MR, MT, G.mirrorHp, MIRROR_HP, "mirror", true);
+    drawPips(MR, MT, G.mirrorHp, G.mirrorMax || MIRROR_HP, "mirror", true);
 
     ctx.save();
     ctx.font = `700 ${11 * UI}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
@@ -1897,7 +2050,7 @@
     ctx.fillText(t("you"), M, 64 * UI + INS.t);
     ctx.textAlign = "right";
     ctx.fillStyle = "rgba(160,225,255,0.75)";
-    ctx.fillText(t(G.mode === "friend" ? "friend" : G.mode === "rival" ? "rival" : "mirror"), MR, 64 * UI + INS.t);
+    ctx.fillText(t(G.mode === "friend" ? "friend" : (G.mode === "rival" || (G.mode === "chapter" && G.rival)) ? "rival" : "mirror"), MR, 64 * UI + INS.t);
     ctx.restore();
 
     // timpul
@@ -1911,6 +2064,18 @@
     ctx.fillText(String(Math.ceil(G.timer)), CX, 40 * UI + INS.t);
     ctx.restore();
 
+    // numele camerei (capitolul 1)
+    const room = curRoom();
+    if (room) {
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `italic ${14 * UI}px Georgia, 'Times New Roman', serif`;
+      ctx.fillStyle = "rgba(190,210,255,0.85)";
+      ctx.fillText((G.roomIdx + 1) + "/" + CH1.length + " · " + t(room.nameKey), CX, 74 * UI + INS.t);
+      ctx.restore();
+    }
+
     // trezirea oglinzii
     if (G.wake > 0) {
       ctx.save();
@@ -1918,7 +2083,7 @@
       ctx.textBaseline = "middle";
       ctx.font = `italic ${15 * UI}px Georgia, 'Times New Roman', serif`;
       ctx.fillStyle = "rgba(170,230,255,0.85)";
-      ctx.fillText(t("waking") + " " + Math.ceil(G.wake), CX, 74 * UI + INS.t);
+      ctx.fillText(t("waking") + " " + Math.ceil(G.wake), CX, (74 + (room ? 20 : 0)) * UI + INS.t);
       ctx.restore();
     }
 
@@ -1929,7 +2094,7 @@
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const hintText = t(G.mode === "friend" ? "hint_friend" : G.mode === "rival" ? "hint_rival" : "hint");
+      const hintText = room ? t(room.hintKey) : t(G.mode === "friend" ? "hint_friend" : G.mode === "rival" ? "hint_rival" : "hint");
       let hs = 15 * UI;                      // dacă nu încape pe lățime, textul se micșorează
       ctx.font = `${hs}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
       const hm = ctx.measureText(hintText);
