@@ -512,6 +512,10 @@ AUDIT-v0.10.md    auditul complet după A + B (27.12): verificări, boturi, prob
   Verificat: Node (A, B, margini: stâlp, perete, rotire), Chromium (fluxuri, telefon
   844×390, portret 390×844 și 360×640, zero erori), i18n (48 = 48), capturi refăcute.
   Rămâne: jucat de oameni, dificultate la rival, mutat testele în `tools/tests/`.
+- **27.12.2026** — Verificat live pe GitHub Pages (după contopirea în `main`): pagina
+  încarcă `?v=10`, butonul „Duel cu rivalul", runda cu rivalul pornește, semnalul apare
+  (`wind` 0,45, distanță 71), jucătorul nemișcat e lovit (3→2 viață), zero erori, zero
+  cereri eșuate.
 
 ## 17. Viziunea pe termen lung (27.12.2026, spusă la cererea ta)
 
