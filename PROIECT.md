@@ -67,7 +67,7 @@ ideea și a pierdut la partea de joc. Noi atacăm tocmai partea de joc.
 | Telefon | Cu degetele: joystick stânga, atinge/ține dreapta. Arena umple ecranul. | 25.12.2026 |
 | Aspect ecran | Arena se întinde pe forma ecranului (v0.3): pe telefon și în fereastră mică umple tot ecranul; HUD-ul crește pe ecrane mici. | 26.12.2026 |
 | Git | Repo local în `mirror`: `main` = prototipul final, `develop` = dezvoltare; urcat pe GitHub `Alinutzu/Oglinda` (privat) — `main` + `develop`. | 27.12.2026 |
-| Pages / link public | GitHub Pages nu merge pe repo privat cu cont gratuit („plan does not support GitHub Pages for this repository"). Repo-ul rămâne **privat** (decizia ta). Link public de testat: de ales între itch.io (pagină gratuită) sau Tailscale Funnel. | 27.12.2026 |
+| Pages / link public | Repo-ul e **public** (decizia ta, 27.12). GitHub Pages merge pe `main` / root: **https://alinutzu.github.io/Oglinda/** (HTTPS). `og:url` și `og:image` au adresa completă. | 27.12.2026 |
 | Înainte de public (v0.8) | P1 + P2 din audit: pauză, rotire sigură, țintire tastatură, sunet la primul gest, favicon + Open Graph, phone: zone sigure, butoane 44 px, text 14 px, Space ținut, mișcare redusă. | 27.12.2026 |
 
 ## 6. Cum se joacă (v0.2 — prototip 1.1)
@@ -276,8 +276,8 @@ AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
        favicon + Open Graph, telefon (zone sigure, butoane 44 px, text 14 px), Space
        ținut, mișcare redusă (v0.8). Rămân opționale: zoom, joystick inversabil.
 8. [ ] **Modul zilnic / fantoma prietenului**.
-9. [~] **Test public**: GitHub Pages nu e disponibil pe repo privat. De ales: itch.io
-       sau Tailscale Funnel → link trimis la prieteni; apoi demo itch.io + clip.
+9. [~] **Test public**: GitHub Pages pornit — https://alinutzu.github.io/Oglinda/ →
+       link trimis la prieteni. Urmează demo itch.io + clip.
 10. [ ] **Steam** (dacă merge).
 
 ## 14. Idei păstrate pentru mai târziu
@@ -349,10 +349,11 @@ AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
   Space fără mouse lovește mereu dreapta; 2,2 MB de sunet se descarcă la deschidere),
   8 P2 (notch, butoane mici, text mic, mișcare redusă, zoom, joystick stânga, Space
   ținut, favicon + Open Graph) și 9 P3. Secțiune separată despre lansare/monetizare.
-- **27.12.2026** — Git: repo-ul `Alinutzu/Oglinda` (privat) a fost urcat: `main` (v0.8,
-  cu merge din `develop`) și `develop`. GitHub Pages a refuzat (repo privat + cont
-  gratuit); la întrebare ai ales să rămână privat. Deci link public doar prin itch.io
-  sau Tailscale Funnel.
+- **27.12.2026** — Git + Pages: repo-ul `Alinutzu/Oglinda` a fost urcat (`main` +
+  `develop`). Pages a refuzat pe privat (plan gratuit); prima dată ai zis să rămână
+  privat, apoi ai zis să fie public. Acum e **public**, Pages pornește pe `main` /
+  root: **https://alinutzu.github.io/Oglinda/**. `og:url`, `og:image` și `twitter:*`
+  au adresa completă. Verificat pe link-ul live: pagina, css/js/wav răspund 200.
 - **27.12.2026** — Reparațiile P2 (v0.8), versiunea de dinainte de public:
   favicon (SVG + PNG 32/64 + apple-touch-icon), imagine Open Graph 1200×630 din
   copertă + etichete og/twitter; pe telefon: HUD ferit de notch (zone sigure citite
