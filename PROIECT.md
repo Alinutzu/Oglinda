@@ -353,7 +353,10 @@ AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
   `develop`). Pages a refuzat pe privat (plan gratuit); prima dată ai zis să rămână
   privat, apoi ai zis să fie public. Acum e **public**, Pages pornește pe `main` /
   root: **https://alinutzu.github.io/Oglinda/**. `og:url`, `og:image` și `twitter:*`
-  au adresa completă. Verificat pe link-ul live: pagina, css/js/wav răspund 200.
+  au adresa completă. Verificat pe link-ul live (Chromium, desktop + telefon emulat):
+  zero erori, zero cereri eșuate, 0 cereri audio înainte de Start, după Start toate
+  18 efecte + muzica (ready), pauza oprește ceasul (0.000 s în 500 ms), butonul de
+  pauză 44×44. Fișierele pagina/css/js/wav/favicon/og răspund 200.
 - **27.12.2026** — Reparațiile P2 (v0.8), versiunea de dinainte de public:
   favicon (SVG + PNG 32/64 + apple-touch-icon), imagine Open Graph 1200×630 din
   copertă + etichete og/twitter; pe telefon: HUD ferit de notch (zone sigure citite
