@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Oglinda</title>
+  <meta name="description" content="Oglinda — te bați cu propriul tău ecou: o fantomă care repetă ce ai făcut cu 3 secunde înainte.">
+  <meta name="theme-color" content="#070614">
+  <link rel="stylesheet" href="css/style.css?v=7">
+</head>
+<body>
+  <main id="stage">
+    <canvas id="game" width="960" height="600" aria-label="Arena"></canvas>
+
+    <button type="button" id="btn-pause" class="sound-btn pause-btn" aria-label="Pauză (P)" title="Pauză (P)" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path class="ico-pause" d="M8.5 5.5v13M15.5 5.5v13"/>
+        <path class="ico-play" d="M8 5.2l11 6.8-11 6.8z"/>
+      </svg>
+    </button>
+
+    <button type="button" id="btn-sound" class="sound-btn" aria-label="Sunet" title="Sunet">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path class="spk" d="M4 9.5v5h3.4l4.6 3.8V5.7L7.4 9.5H4z"/>
+        <path class="wave w1" d="M15.2 8.6a4.6 4.6 0 0 1 0 6.8"/>
+        <path class="wave w2" d="M17.8 6.2a8 8 0 0 1 0 11.6"/>
+        <path class="x" d="M15.6 9.2l4.8 5.6M20.4 9.2l-4.8 5.6"/>
+      </svg>
+    </button>
+
+    <section class="screen" id="screen-start">
+      <div class="lang-switch" role="group">
+        <button type="button" data-lang="ro" title="Română">RO</button>
+        <button type="button" data-lang="en" title="English">EN</button>
+      </div>
+      <div class="screen-inner">
+        <h1 class="title" id="game-title">OGLINDA</h1>
+        <p class="tagline" data-i18n="tagline"></p>
+        <ul class="howto">
+          <li class="only-desktop" data-i18n="howto_move"></li>
+          <li class="only-desktop" data-i18n="howto_attack"></li>
+          <li class="only-touch" data-i18n="howto_touch"></li>
+          <li data-i18n="howto_goal"></li>
+          <li data-i18n="howto_contact"></li>
+        </ul>
+        <button type="button" class="btn" id="btn-start" data-i18n="start"></button>
+        <p class="rotate-hint" data-i18n="rotate_hint"></p>
+      </div>
+    </section>
+
+    <section class="screen hidden" id="screen-end">
+      <div class="lang-switch" role="group">
+        <button type="button" data-lang="ro" title="Română">RO</button>
+        <button type="button" data-lang="en" title="English">EN</button>
+      </div>
+      <div class="screen-inner">
+        <h2 class="end-title" id="end-title"></h2>
+        <p class="end-sub" id="end-sub"></p>
+        <canvas id="replay" class="replay" width="640" height="400" aria-label="Replay"></canvas>
+        <button type="button" class="btn" id="btn-retry" data-i18n="retry"></button>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/lang.js?v=7"></script>
+  <script src="js/sound.js?v=7"></script>
+  <script src="js/game.js?v=7"></script>
+</body>
+</html>

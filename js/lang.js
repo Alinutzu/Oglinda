@@ -1,0 +1,115 @@
+/* Oglinda — texte în mai multe limbi.
+   Ca să adaugi o limbă: copiază un bloc din I18N și pune cheile lipsă. */
+
+const I18N = {
+  ro: {
+    page_title: "Oglinda — duelul cu tine",
+    tagline: "Te bați cu tine de acum 3 secunde.",
+    howto_move: "Mișcare: W A S D sau săgeți",
+    howto_attack: "Atac: click în direcția cursorului (sau Space). Ține apăsat pentru lovituri repetate.",
+    howto_touch: "Mișcare: joystick în stânga. Atac: atinge sau ține degetul în dreapta.",
+    howto_goal: "4 lovituri. 45 de secunde. Dacă timpul trece, câștigă Oglinda.",
+    howto_contact: "Nu atinge oglinda: te rănește.",
+    rotate_hint: "Pentru control mai comod, ține telefonul orizontal.",
+    start: "Începe",
+    retry: "Încearcă din nou",
+    win_title: "Ai câștigat",
+    win_sub: "Ți-ai învins propriul tipar.",
+    lose_title: "Oglinda te-a bătut",
+    lose_hp_sub: "Te-a lovit cu propriul tău atac.",
+    lose_time_sub: "Timpul s-a scurs. Oglinda a câștigat.",
+    you: "TU",
+    mirror: "OGLINDA",
+    waking: "Oglinda se trezește...",
+    hint: "Lovește, ieși din propria lovitură și nu atinge oglinda.",
+    sound_on: "Oprește sunetul (M)",
+    sound_off: "Pornește sunetul (M)",
+    pause_title: "Pauză",
+    pause_hint: "Apasă oriunde sau P ca să continui.",
+    pause_on: "Pauză (P)",
+    pause_off: "Continuă (P)",
+    replay: "Reluare"
+  },
+  en: {
+    page_title: "Oglinda — duel with yourself",
+    tagline: "You fight yourself from 3 seconds ago.",
+    howto_move: "Move: W A S D or arrow keys",
+    howto_attack: "Attack: click toward the cursor (or Space). Hold to strike repeatedly.",
+    howto_touch: "Move: joystick on the left. Attack: tap or hold on the right.",
+    howto_goal: "4 hits. 45 seconds. If time runs out, the Mirror wins.",
+    howto_contact: "Do not touch the Mirror: it hurts you.",
+    rotate_hint: "For easier controls, turn your phone sideways.",
+    start: "Start",
+    retry: "Try again",
+    win_title: "You win",
+    win_sub: "You beat your own pattern.",
+    lose_title: "The Mirror beat you",
+    lose_hp_sub: "It hit you with your own attack.",
+    lose_time_sub: "Time ran out. The Mirror wins.",
+    you: "YOU",
+    mirror: "MIRROR",
+    waking: "The Mirror is waking...",
+    hint: "Strike, step out of your own echo, and do not touch the Mirror.",
+    sound_on: "Mute sound (M)",
+    sound_off: "Turn sound on (M)",
+    pause_title: "Paused",
+    pause_hint: "Tap anywhere or press P to continue.",
+    pause_on: "Pause (P)",
+    pause_off: "Resume (P)",
+    replay: "Replay"
+  }
+};
+
+const SUPPORTED_LANGS = Object.keys(I18N);
+let LANG = "ro";
+
+/* Limba salvată, altfel limba browserului (română dacă începe cu "ro"), altfel engleză. */
+function detectLang() {
+  try {
+    const saved = localStorage.getItem("oglinda_lang");
+    if (saved && SUPPORTED_LANGS.includes(saved)) return saved;
+  } catch (e) {}
+  const nav = (navigator.language || "en").toLowerCase();
+  return nav.startsWith("ro") ? "ro" : "en";
+}
+
+function t(key) {
+  const dict = I18N[LANG] || I18N.en;
+  if (dict[key] !== undefined) return dict[key];
+  if (I18N.en[key] !== undefined) return I18N.en[key];
+  return key;
+}
+
+/* Aplică limba în pagină: titlu, texte cu data-i18n, butoanele cu data-lang. */
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.title = t("page_title");
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll("[data-lang]").forEach((el) => {
+    const on = el.dataset.lang === LANG;
+    el.classList.toggle("active", on);
+    el.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  updateSoundLabel();
+  if (typeof window.onLangChange === "function") window.onLangChange();
+}
+
+/* Textul butonului de sunet, după limba aleasă și după starea mut. */
+function updateSoundLabel() {
+  const btn = document.getElementById("btn-sound");
+  if (!btn) return;
+  const muted = btn.classList.contains("muted");
+  const label = t(muted ? "sound_off" : "sound_on");
+  btn.setAttribute("aria-label", label);
+  btn.title = label;
+  btn.setAttribute("aria-pressed", muted ? "false" : "true");
+}
+
+function setLang(lang) {
+  if (!SUPPORTED_LANGS.includes(lang)) return;
+  LANG = lang;
+  try { localStorage.setItem("oglinda_lang", lang); } catch (e) {}
+  applyLang();
+}

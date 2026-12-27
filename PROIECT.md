@@ -1,0 +1,357 @@
+# OGLINDA — fișier de context
+
+> Fișierul se actualizează la fiecare discuție. Aici ținem minte tot ce decidem.
+> Ultimul update: 27 decembrie 2026
+
+## 1. Ideea în două propoziții
+
+Te bați cu propriul tău ecou. Tot ce faci acum, o fantomă face la fel peste 3 secunde.
+
+„Nu poți da vina pe un AI prost. Te bate propriul tău tipar."
+
+## 2. Reguli de lucru (așa cum le vrei tu)
+
+- **Obiectiv:** spun ce e slab, nu doar ce e bun. Dacă o idee e proastă, o spun.
+- **Research înainte de fiecare pas:** caut online, nu mă bazez doar pe ce știu.
+- **Nu munca de două ori:** verific ce există deja înainte să construiesc.
+- **Nu ne blocăm:** dacă un drum se închide, aleg altul singur și îți spun ce am ales.
+- **Totul în fișierul acesta:** decizii, surse, ce am făcut, ce urmează.
+- **Comunicare scurtă:** o idee pe propoziție, fără termeni încâlciți.
+
+## 3. Ce am verificat (research)
+
+**Ideea există deja, dar nimeni nu a făcut-o mare:**
+
+- **ECHO** (2017, Ultra Ultra, foști dezvoltatori de la Hitman). Exact ideea: un palat
+  creează copii ale tale care învață ce faci. Recenzii bune, premii, dar vânzări mici
+  (sub 100k pe Steam). Studioul s-a închis în 2019.
+  [Steam](https://store.steampowered.com/app/551770) ·
+  [GamesIndustry.biz](https://www.gamesindustry.biz/echo-developer-ultra-ultra-has-closed-down)
+- **Ghostlock** (31 oct 2026, 5.99$). Arcadă 1-bit: fiecare rundă revine ca fantomă.
+  [Steam](https://store.steampowered.com/app/4894000/Ghostlock)
+- **SwipeEcho** (itch.io) și **Echo Shift** (GitHub, Python) — versiuni mici ale aceleiași idei.
+
+**Ce a prins în 2025 (tiparul):**
+
+- Co-op haios cu prietenii („friendslop"): Schedule I, R.E.P.O., PEAK.
+- Solo dev, preț mic, clipuri virale: Megabonk (1M copii în 2 săptămâni),
+  Ball x Pit, A Game About Digging A Hole (un om, sub o lună, 1M copii).
+- Tipar: 10 secunde de amuzament, ieftin, arată bine în clip, rundă scurtă, update-uri dese.
+
+**Lecția:** problema nu e ideea, ci execuția și primele 10 secunde. ECHO a avut
+ideea și a pierdut la partea de joc. Noi atacăm tocmai partea de joc.
+
+## 4. Numele
+
+- Numele „Oglinda" e folosit deja de alt joc pe Steam (App 2328580, Handmade Dreams
+  Studio, încă nelansat). [SteamDB](https://steamdb.info/app/2328580/config)
+- **Decizie:** lăsăm numele „Oglinda" deocamdată, ca nume de lucru.
+  Numele final se decide înainte de pagina de Steam, cu verificare de nume.
+
+## 5. Decizii luate
+
+| Tema | Decizia | Data |
+|---|---|---|
+| Platformă | Browser (HTML5 Canvas, JavaScript). Fără build, fără dependințe. | 25.12.2026 |
+| Motor | Cod propriu, simplu. Se poate portă pe Steam mai târziu (Electron/Tauri). | 25.12.2026 |
+| Grafică în joc | Vector desenat din cod, paletă strictă, multă „lumină și mișcare" (particule, urme, scuturări). Fără sprite-uri AI. | 25.12.2026 |
+| Grafică de vânzare | Copertă, icon, imagini pentru magazin: generate cu AI, apoi curățate. | 25.12.2026 |
+| Sunet | Nu sunete sintetizate „MS-DOS". Mostre reale, gratuite, cu licență clară, prelucrate. | 25.12.2026 |
+| Sunet (făcut) | Mostre reale Sonniss #GameAudioGDC 2026 (licență liberă, fără credit). 18 efecte + o piesă de 49,5 s. WebAudio: variante, ecou, stereo, buton mut (M). | 26.12.2026 |
+| Limbi | Română + engleză din primul prototip. Limba se alege singură după browser, se poate schimba din buton și se ține minte. | 25.12.2026 |
+| Echipa | Eu (Buffy) construiesc tot codul; tu decizi și testezi. | 25.12.2026 |
+| Acces folder | Folderul `mirror` era al lui root. L-am făcut al tău (`alinu`). | 25.12.2026 |
+| Gazdă | Proiectul e în `/var/www/html/mirror`, adăugat în hub ca `oglinda.local`. | 25.12.2026 |
+| Testare vizuală | Chromium din cache-ul Playwright, condus cu Playwright. Capturi în `assets/preview/`. | 25.12.2026 |
+| Echilibru | Făcut mai greu după prima ta jucare (v0.2). Vezi secțiunea 6. | 25.12.2026 |
+| Telefon | Cu degetele: joystick stânga, atinge/ține dreapta. Arena umple ecranul. | 25.12.2026 |
+| Aspect ecran | Arena se întinde pe forma ecranului (v0.3): pe telefon și în fereastră mică umple tot ecranul; HUD-ul crește pe ecrane mici. | 26.12.2026 |
+
+## 6. Cum se joacă (v0.2 — prototip 1.1)
+
+- Arenă 2D de sus, trei stâlpi. Raza arenei: 260.
+- **PC:** WASD sau săgeți + click în direcția cursorului (sau Space). Ține apăsat
+  pentru lovituri repetate.
+- **Telefon:** joystick în stânga pentru mișcare; atinge sau ține degetul în dreapta
+  ca să țintești și să lovești.
+- **Oglinda** repetă exact ce ai făcut cu 3 secunde înainte: mișcare și atac.
+  În primele 3 secunde nu există; scrie pe ecran când se trezește.
+- **Pauză (v0.7):** buton lângă cel de sunet, tasta P sau Esc. Runda se oprește
+  singură când fereastra pierde focus sau fila e ascunsă. Sunetul se suspendă în
+  pauză și revine exact de unde a rămas. Orice clic/atingere/tastă continuă runda.
+- **Fără mouse (v0.7):** cu tastatura singură, țintirea urmează direcția în care
+  mergi, iar lovitura se îndreaptă spre oglindă dacă e în raza apropiată.
+- **4 puncte** de viață oglinda, **3** tu. **45 de secunde.** La timp expirat câștigă Oglinda.
+- Lovitura ta face 1 punct. **După ce lovești oglinda, ea se reface 3 secunde**
+  (exact cât întârzierea ei) și nu poate fi lovită. Inelul albastru arată cât mai are.
+- **Nu o atinge.** Dacă oglinda te atinge, pierzi 1 punct. După ce ești lovit, ești
+  protejat 1 secundă (clipești).
+- Lovitura e „hit and run": peste 3 secunde oglinda repetă lovitura ta, în același loc
+  și în aceeași direcție. Lovești, apoi ieși din propria lovitură.
+- Se poate pierde în două feluri: te lovește oglinda (cu atacul tău sau atingând-o),
+  sau se termină timpul.
+
+**De ce te ține:** Oglinda e previzibilă. Vezi exact ce urmează, pentru că ai făcut tu.
+Trebuie să-ți schimbi tiparul ca să nu te prindă. Iar dacă stai pe loc, propriul tău
+traseu te ajunge din urmă.
+
+**Ce s-a schimbat față de v0.1 (după ce ai zis că e prea ușor):**
+- 3 → 4 lovituri pentru oglindă; 60 → 45 de secunde; reformare 2 → 3 secunde.
+- Atingerea oglinzii te rănește (1 punct, cu 1s protecție după).
+- Arena e puțin mai mică (285 → 260).
+
+## 7. Cârligul („pe vino încoa")
+
+- O propoziție: „Te bați cu tine de acum 3 secunde."
+- Finalul fiecărei runde îți spune de ce ai pierdut.
+- **Reluare scurtă la final (v0.5):** pe ecranul de final vezi ultimele 3,4 secunde
+  din rundă, cu sunetele lor, apoi pulsează un inel pe momentul decisiv (roșu pe tine
+  dacă te-a lovit, albastru pe oglindă dacă ai câștigat; la timp expirat clipește 0).
+  Așa vezi că lovitura care te-a bătut e a ta, de acum 3 secunde.
+- Mai târziu: fantoma unui prieten (cod scurt), „Oglinda zilei".
+
+## 8. Grafica — direcție
+
+**Stilul:** arenă întunecată, indigo aproape negru. Tu ești o figură mică, caldă,
+galben-crem, cu o urmă de sabie strălucitoare. Oglinda e identică, dar rece,
+albastru-argintiu, translucidă, cu ecouri palide. Foc cald vs. foc rece.
+Referințe: Hyper Light Drifter (paletă), Ghostlock (simplitate), Sword & Sworcery (lumină).
+
+**Ce a fost reparat la v0.2:**
+- Flash-ul de la lovitură: înainte spăla tot ecranul. Acum se aprind doar marginile
+  (gradient din centru), iar centrul rămâne curat.
+- Lista de instrucțiuni: aliniată corect, cu romburi pe o coloană.
+
+**Cavalerul (v0.6, după copertă):** figurile din joc sunt acum cavaleri văzuți de sus:
+- **coif** rotund cu vizor în T și **creastă** (ca o coadă de cal) care se leagănă;
+- **umeri** — două plăci rotunde, aurii (tu) / de gheață (oglinda);
+- **bust** cu armură în degradeu și contur închis;
+- **pelerină** cu două cozi, în degradeu, care flutură ușor; oglinda are pelerina mai
+  lungă și două **panglici spectrale** în plus;
+- **sabie curbă** cu mâner, gardă și lamă în degradu, cu muchie albă luminoasă; în
+  timpul loviturii se lungește și rămâne semiluna de lovitură.
+- Firul de aur: umbră, aură, contururi calde; oglinda: albastru-gheață, translucidă.
+- Desenul e doar vizual: hitbox-urile, distanțele și timpii au rămas la fel.
+- Aceleași figuri apar și în meniu și în reluarea de la final.
+
+**Reparat la v0.3 (după ce ai zis că pe „mobile style" se vede mic):**
+- Arena nu mai are formă fixă 16:10. Lumea se întinde pe forma ecranului: pe telefon
+  sau într-o fereastră mică (`pointer: coarse`, lățime ≤ 900px sau înălțime ≤ 500px)
+  arena umple tot ecranul, fără bare negre. Pe desktop rămâne cardul rotunjit.
+- Pe telefon, HUD-ul (puncte, timp, texte, joystick) e desenat mai mare (până la 1,6×).
+- În portret arena umple lățimea ecranului; meniul stă la mijloc; textul de indiciu se
+  micșorează dacă nu încape.
+- Desenul din arenă a rămas la fel. Ce se schimbase în v0.2: flash-ul doar pe margini.
+
+**Mostre:** `assets/preview/` (desktop-menu, desktop-play, desktop-hit, desktop-hurt,
+desktop-win, desktop-lose-replay, mobile-landscape-menu, mobile-landscape-play,
+mobile-landscape-lose, mobile-landscape-pause, mobile-portrait-menu, mobile-portrait-play).
+
+## 9. Sunetul — făcut (v0.4)
+
+**Sursa:** Sonniss #GameAudioGDC 2026 (https://gdc.sonniss.com/), 7,47 GB de mostre
+profesionale, licență liberă pentru orice proiect, fără credit. Am luat doar 37 de
+fișiere din arhivă (extragere pe bucăți, prin HTTP Range, fără să descarc tot).
+Lista completă a surselor: `assets/audio/SURSE.md`.
+
+**Ce se aude acum (18 efecte + muzică):**
+
+| Moment | Sunet | Cum e făcut |
+|---|---|---|
+| Atacul tău | `swing` (4 variante) | lovitură grea de armă + tăietură metalică subțire |
+| Atacul oglinzii | `swing` la ton 0,80 + filtru jos + ecou mult | aceeași mostră, rece și întunecată |
+| Lovești oglinda | `hit` (3 variante) | metal + gheață spartă + magie + bas, toate suprapuse |
+| Lovești scutul (se reface) | `shield` (2 variante) | metal înăbușit + țicnit de sticlă |
+| Ești lovit | `hurt` (2 variante) | izbitură cu sub-bas + gheață + bas adânc |
+| Oglinda se trezește | `wake` | val de energie magică + whoosh de cristale |
+| Oglinda e iar vulnerabilă | `reform` | clopoțel magic scurt |
+| Începe runda | `start` | tăietură de sabie + energie |
+| Ultimele 10 secunde | `tick` | țicnit scurt, la fiecare secundă |
+| Butoane / limbi | `ui` | țicnit de sticlă |
+| Câștig / pierdere | `win` / `lose` | magie caldă + arpegiu / val întunecat + izbitură + gheață |
+| Fundal | `music.mp3` | „magic, drone, tension, spellbound, evanescence" (Kopeikin), 49,5 s: crește tensiunea în timpul rundei și se stinge la final |
+
+**Procesare:**
+- `tools/build_audio.py` (Python + numpy + ffmpeg) taie, pune straturi, fade, normalizează.
+  Efectele sunt WAV 16 biți / 44,1 kHz / mono (fără pierderi, fără întârziere).
+  Muzica e MP3 128 kbps stereo. Total folder: 2,2 MB.
+- În joc (`js/sound.js`, WebAudio): variantă aleatoare (nu se repetă aceeași), ton
+  schimbat ±3%, ecou prin convoluție (2,4 s), stereo după poziția în arenă (stânga/dreapta),
+  compresor ușor pe master ca să nu taie vârfurile.
+- Muzica pornește la începutul rundei și se oprește lin la final; sunetul de final
+  cântă peste ea.
+- Buton de sunet în colțul din dreapta-sus (sub HUD), sau tasta **M**. Starea se ține
+  minte (`localStorage: oglinda_sound`).
+
+**Nu am putut asculta rezultatul** (eu nu am urechi). Mostrele sunt alese după
+numele din bibliotecă, după forma semnalului (atac, coadă, benzi de frecvență) și
+după niveluri. Trebuie ascultate de tine; volumele se reglează ușor din `LIB` în
+`js/sound.js` și din `snd(...)` în `js/game.js`.
+
+## 10. Limbi (așa cum e făcut acum)
+
+- Textele stau într-un singur loc: `js/lang.js`, în `I18N`, câte un bloc pe limbă.
+- Limba pornește din memoria browserului; dacă nu e nimic salvat, alege română
+  când browserul e în română, altfel engleză.
+- Butoanele RO / EN sunt pe ecranul de start și pe ecranul de final.
+- Ca să adaugi o limbă nouă: copiezi un bloc și completezi cheile. Nimic altceva.
+- Textele din joc (HUD, mesaje) trec toate prin `t("cheie")`. Zero text scris direct.
+
+## 11. Gazda: hub.local — adăugat
+
+- Site nginx: `oglinda.local` → `/var/www/html/mirror`
+  (fișier: `/etc/nginx/sites-available/oglinda.local`, legat în `sites-enabled`).
+- Port Tailscale: local `127.0.0.1:8810` → Tailscale `8460`
+  (bloc în `/etc/nginx/sites-available/tailnet-ports` + `tailscale serve`).
+- Intrare în `/var/www/html/hub/projects.json`: „Oglinda", grupa „personal".
+- Link: `http://oglinda.local` sau `https://alinu-all-series.tail2979da.ts.net:8460/`.
+- Verificat: răspunde 200 local și prin Tailscale.
+
+## 12. Ce e construit
+
+```
+index.html        ecranele (start, final) + canvas + butonul de sunet
+css/style.css     aspectul (adaptat și pentru telefon)
+js/lang.js        textele în română și engleză
+js/sound.js       sunetul: încărcare, variante, ecou, muzică, mut
+js/game.js        jocul: simulare, desen, intrări (tastatură, mouse, degete)
+assets/audio/     18 efecte WAV + music.mp3 + SURSE.md (surse și licență)
+assets/           conceptul de copertă + capturi în assets/preview/
+tools/build_audio.py  cum se fac sunetele din mostrele Sonniss
+AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
+```
+
+- Prototipul 1.2 (v0.4) e gata: cu sunet. Fără grafică finală.
+- `window.Oglinda` arată starea jocului, pentru teste.
+- **Testat în Node (fără browser):** stai pe loc → pierzi prin atingere; fugi fără
+  să ataci → pierzi la timp; ataci și te ferești → câștigi.
+- **Testat în Chromium:** meniul, lovitura, ecranul de final, pe desktop (1280×800,
+  română) și pe iPhone 12 (landscape 844×390 și portrait 390×844). Controalele de
+  telefon au mers: joystick-ul a mișcat personajul, iar atingerea din dreapta a
+  țintit și a lovit. Zero erori în consolă.
+- **v0.3 testat:** ecran plin pe 844×390, 390×844, 1024×768 și 390×844 fără touch
+  („mobile style" de browser); desktop 1280×800 neschimbat (card 1203×752).
+  Atingerile merg și pe ecranul plin: joystick-ul mișcă (649 → 750), atingerea din
+  dreapta țintește și lovește. Botul din Node trece în continuare (A, B, D).
+- **v0.5 testat în Chromium (reluare):** la pierdere prin lovitură apar 204 cadre
+  (3,4 s), se aud din nou sunetele din fereastră (wake, hurt×3), iar după reluare
+  pulsează inelul roșu pe jucător; la câștig inelul e albastru pe oglindă; la timp
+  expirat clipește 0. Pe telefon (844×390) reluarea are 260×163 px și încape cu tot
+  cu butonul. Panoul se vede în capturi. Zero erori în consolă.
+- **v0.6 testat vizual în Chromium:** cavalerul nou (coif cu creastă și vizor, umeri,
+  bust, pelerină cu două cozi, sabie curbă) în arenă, în meniu și în reluare; oglinda
+  are panglici spectrale. Capturi mărite (zoom 2×) arătate și pe desktop și pe telefon
+  (844×390). Testele din Node (A–D) și cele de reluare trec în continuare; zero erori.
+  Nu am jucat pe telefon adevărat.
+- **v0.4 testat în Chromium (fără urechi):** toate cele 18 efecte + muzica (49,5 s)
+  se decodează; contextul audio pornește la primul clic; muzica pornește la rundă și
+  se oprește la final. Apelurile pornesc la momentele corecte: `start`, `swing`,
+  `wake` (la 3 s), `swing` cu ton 0,8 (ecoul oglinzii), `hit`, `shield`, `hurt`,
+  `tick` (ultimele 10 s), `win`, `lose`. Butonul mut și tasta M merg și se țin minte.
+  Zero erori în consolă. Nu am auzit sunetele — de ascultat de tine.
+
+## 13. Etape
+
+1. [x] **Prototip 1**: arena, mișcare, atac, fantoma cu întârziere 3s,
+       puncte, timp, ecran de start și de final, două limbi.
+2. [x] **Test de jucabilitate 1**: ai jucat și ai zis că e prea ușor.
+3. [x] **Echilibrare v0.2 + telefon + flash reparat + testat vizual.**
+4. [x] **Test de jucabilitate 2**: ai jucat v0.2 — „gameplayul e bun". Gata cu echilibrul.
+   Plus v0.3: arena umple ecranul pe telefon / fereastră mică, HUD mai mare.
+5. [~] **Strălucire**:
+   - [x] **Sunet** (v0.4): 18 efecte reale + muzică, ecou, stereo, buton mut.
+   - [x] **Reluare la final** (v0.5): 3,4 s din rundă, cu sunete, inel pe momentul decisiv.
+   - [x] **Cavalerul** mai aproape de copertă (v0.6): coif cu creastă, umeri, pelerină,
+     sabie curbă; oglinda cu panglici spectrale.
+  - [x] **Reparațiile P1** (v0.7): rotire fără ieșire din arenă, pauză, țintire cu
+     tastatura, sunet încărcat la primul gest.
+6. [x] **Audit complet** (27.12, v0.6): `AUDIT.md`. 4 probleme P1, 8 P2, 9 P3.
+7. [~] **Reparații P1**: rotire/pauză în rundă, sunet la primul clic, țintire cu
+       tastatura — [x] v0.7. Urmează P2 (favicon + Open Graph, telefon, Space ținut).
+8. [ ] **Modul zilnic / fantoma prietenului**.
+9. [ ] **Demo public** (itch.io) + clip.
+10. [ ] **Steam** (dacă merge).
+
+## 14. Idei păstrate pentru mai târziu
+
+- Oglinda zilei: o singură fantomă pentru toți, 24h, clasament.
+- Fantoma prietenului: cod de 6 litere, duel asincron.
+- Mai multe oglinzi deodată (întârzieri diferite: 2s, 4s, 6s).
+- Parada: blochezi exact atacul care vine, pentru că știi când vine.
+- Arme noi (fiecare armă se oglindește și în fantomă).
+- Provocări: „câștigă fără să te miști", „câștigă în 10 secunde".
+
+## 15. Întrebări deschise
+
+- Cum se aud sunetele pe telefonul/PC-ul tău? Prea tare, prea încet, prea mult ecou?
+  Muzica e prea tare sau prea slabă față de lovituri?
+- Ce anume ți s-a părut schimbat la grafică față de v0.1? (ca să știu ce pun la loc)
+- Cum se simte acum pe telefonul tău adevărat? (testat doar pe iPhone 12 emulat)
+- Cât timp pe săptămână poți dedica?
+
+## 16. Jurnal
+
+- **25.12.2026** — Am pornit proiectul. Research făcut. Decizii: browser + Canvas,
+  stil de grafică, concept v0.1. Fișier creat. Folderul de lucru trecut pe `alinu`.
+  Am aflat că numele „Oglinda" e deja folosit de alt joc pe Steam. Am ales surse de sunet.
+  Am studiat hub-ul (nginx + Tailscale + projects.json) și am făcut planul de adăugare.
+- **25.12.2026** — Adăugat Oglinda în hub: `oglinda.local`, port 8810 → 8460,
+  intrare în `projects.json`. Construit Prototipul 1, cu română și engleză din prima.
+  Testat în Node: toate cele trei finaluri și schimbarea limbii funcționează.
+  Sunetul rămâne pe pasul 3.
+- **25.12.2026** — Tu ai jucat: concept bun, grafica place, dar prea ușor.
+  Am găsit Chromium (Playwright) și am văzut jocul pe ecran. Am făcut v0.2:
+  echilibru mai greu, atingerea oglinzii rănește, protecție 1s după lovitură,
+  controale de telefon, layout pentru telefon, flash reparat, listă aliniată.
+  Testat în Node și în Chromium (desktop + iPhone 12). Făcut capturi în `assets/preview/`.
+- **26.12.2026** — Ai jucat v0.2: gameplay bun; pe „mobile style" se vedea mic.
+  Am făcut v0.3: arena se adaptează la forma ecranului și umple tot ecranul pe
+  telefon/fereastră mică, HUD mărit pe ecrane mici, indiciu care se micșorează la
+  nevoie, meniu centrat în portret. Testat în Node (A, B, D) și în Chromium
+  (desktop, 844×390, 390×844, 1024×768; touch pe ecran plin). Capturi refăcute.
+  Următorul pas propus: sunetul.
+- **26.12.2026** — Sunetul (v0.4). Research: Sonniss #GameAudioGDC 2026 (licență
+  liberă, fără credit). Descărcat 37 de surse WAV din arhiva Sonniss prin extragere
+  pe bucăți (HTTP Range pe arhiva de pe archive.org) — fără 7 GB. Instalat ffmpeg și
+  numpy. Construit 18 efecte din straturi reale (metal, gheață, magie, bas) și o
+  piesă de fundal de 49,5 s (Kopeikin, „spellbound / evanescence"). Scris
+  `js/sound.js` (WebAudio: variante, ecou prin convoluție, stereo pe poziție,
+  compresor, muzică, mut), buton de sunet + tasta M + texte RO/EN. Legat în
+  `js/game.js` la toate evenimentele rundei. Testat în Chromium: decodare, apeluri
+  corecte, mut, fără erori. Capturi refăcute. Sursele: `assets/audio/SURSE.md`.
+  Sunetele trebuie ascultate și reglate după ureche.
+- **26.12.2026** — Ai confirmat că sunetele se aud bine. Reluarea de la final (v0.5):
+  se înregistrează fiecare cadru al rundei (ultimele 3,4 s) și sunetele din fereastră;
+  la final, pe ecranul de final, un al doilea canvas redă reluarea (aceleași desene,
+  mai mici), cu etichetă RO/EN, timpul rămas și un inel care marchează momentul decisiv.
+  Reluarea pornește după 0,8 s, ține 3,4 s și se oprește pe ultimul cadru cu inelul
+  pulsând. Sunetele reluării se aud la 80% din volum. Testat în Node (botul vechi
+  trece) și în Chromium (3 finaluri, desktop + telefon 844×390, fără erori).
+- **26.12.2026** — Cavalerul (v0.6). Am studiat coperta (cavaler auriu cu coif înalt,
+  umăr rotund, pelerină în două cozi, sabie cu gardă; fantomă de gheață cu panglici).
+  Rescris `drawFighter` din cod: coif cu vizor în T și creastă, umeri rotunzi, bust,
+  pelerină cu două cozi în degradeu care flutură, sabie curbă desenată dintr-o spinare
+  cu grosime variabilă, muchie luminoasă. Oglinda: culori de gheață, pelerină mai
+  lungă și două panglici spectrale. Reluarea și meniul folosesc aceeași funcție.
+  Capturi noi în `assets/preview/` (desktop + telefon, inclusiv zoom).
+- **27.12.2026** — Audit complet (`AUDIT.md`): citit tot codul, rulat testele Node și
+  verificări în Chromium (încărcare, telefon emulat, redimensionare în rundă, focus,
+  tastatură, dimensiuni butoane). Găsite: 4 probleme P1 (rotirea ecranului scoate
+  jucătorii din arenă — măsurat 695 vs raza 260; runda nu se oprește la `blur`;
+  Space fără mouse lovește mereu dreapta; 2,2 MB de sunet se descarcă la deschidere),
+  8 P2 (notch, butoane mici, text mic, mișcare redusă, zoom, joystick stânga, Space
+  ținut, favicon + Open Graph) și 9 P3. Secțiune separată despre lansare/monetizare.
+- **27.12.2026** — Reparațiile P1 (v0.7), toate 4:
+  1. **Rotire/redimensionare:** `shiftWorld` mută jucătorul, istoricul de 3 s, cadrele,
+     reluarea, urmele, particulele și atingerile cu diferența de centru. Testat:
+     poziția față de centru rămâne identică la rotire dus-întors.
+  2. **Pauză:** buton lângă sunet, P/Esc, pauză automată la `blur`/filă ascunsă,
+     overlay în arenă, sunetul se suspendă și revine. Testat: ceasul stă pe loc,
+     reluarea nu declanșează atac.
+  3. **Țintire cu tastatura:** fără mouse, țintirea urmează deplasarea; la atac se
+     îndreaptă spre oglindă dacă e în rază + 30. Testat în Chromium.
+  4. **Sunet la primul gest:** la deschidere se descarcă doar codul (71 KB, 0 audio);
+     după primul clic se încarcă cele 18 efecte + muzica. Testat.
+  Rulate din nou: testele Node (A, B, D trec), testele de reluare (trec, zero erori).
+  Versiunea în cache-busting: toate fișierele `?v=7`. Captura nouă:
+  `assets/preview/mobile-landscape-pause.png`.
