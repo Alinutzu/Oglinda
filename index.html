@@ -21,7 +21,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
   <main id="stage">
@@ -63,6 +63,7 @@
         <button type="button" class="btn" id="btn-start" data-i18n="start"></button>
         <button type="button" class="btn btn-link hidden" id="btn-normal" data-i18n="play_normal"></button>
         <button type="button" class="btn btn-link" id="btn-rival" data-i18n="start_rival"></button>
+        <button type="button" class="btn btn-link" id="btn-chapter" data-i18n="chapter1"></button>
         <p class="rotate-hint" data-i18n="rotate_hint"></p>
       </div>
     </section>
@@ -75,8 +76,10 @@
       <div class="screen-inner">
         <h2 class="end-title" id="end-title"></h2>
         <p class="end-sub" id="end-sub"></p>
+        <p class="end-stars hidden" id="end-stars"></p>
         <canvas id="replay" class="replay" width="640" height="400" aria-label="Replay" data-i18n-aria="aria_replay"></canvas>
         <div class="end-actions">
+          <button type="button" class="btn hidden" id="btn-next" data-i18n="next_room"></button>
           <button type="button" class="btn" id="btn-retry" data-i18n="retry"></button>
           <button type="button" class="btn btn-link" id="btn-menu" data-i18n="menu"></button>
           <button type="button" class="btn btn-ghost" id="btn-share" data-i18n="send_challenge" hidden></button>
@@ -89,8 +92,8 @@
     </section>
   </main>
 
-  <script src="js/lang.js?v=10"></script>
-  <script src="js/sound.js?v=10"></script>
-  <script src="js/game.js?v=10"></script>
+  <script src="js/lang.js?v=11"></script>
+  <script src="js/sound.js?v=11"></script>
+  <script src="js/game.js?v=11"></script>
 </body>
 </html>
