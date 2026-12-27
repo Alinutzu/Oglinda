@@ -88,6 +88,15 @@ de orice clic. Pe date mobile, omul plătește 2,2 MB doar ca să vadă meniul, 
 
 ### P2 — importante pentru confort și prima impresie
 
+> **Rezolvate pe 27.12.2026 (v0.8): 5, 6, 7, 8, 11, 12.** Verificat în Chromium:
+> HUD-ul citește zonele sigure din CSS (`#safe-probe`); butoane RO/EN 46×44, sunet
+> 44×44, pauză 44×44; text meniu 14 px pe telefon; cu `prefers-reduced-motion: reduce`
+> scuturarea și flash-ul sunt 0 (normal: 8), legănatul și pulsurile se opresc; Space
+> ținut 1,4 s a dat 4 lovituri și se oprește la eliberare; favicon SVG/PNG +
+> apple-touch-icon + Open Graph (1200×630) + `data-i18n-aria` pe canvas. Zero erori;
+> testele Node, de reluare și de pauză trec din nou. Rămân nefăcute intenționat:
+> 9 (zoom blocat) și 10 (joystick în stânga).
+
 **5. Pe telefon, HUD-ul nu ține cont de zona notch-ului.**
 Peisajul are `viewport-fit=cover`, iar butonul de sunet folosește
 `safe-area-inset-top`, dar HUD-ul din canvas (`drawHud`, `M = 34 * UI`) și butoanele
@@ -134,7 +143,7 @@ Discord/Reddit/itch, nu apare coperta. *Fix:* favicon 32×32/180×180 + `og:imag
   singur număr de versiune, ca să nu uiți un fișier la următoarea modificare.
 - **Fără gamepad, fără buton fullscreen, fără statistici locale** (victorii/pierderi,
   cea mai bună rundă). Toate întăresc demo-ul.
-- **Etichete:** `aria-label="Arena"` / `"Replay"` netraduse; `aria-pressed` pe butonul de
+- **Etichete:** `aria-label` pe canvas e acum tradus (v0.8); `aria-pressed` pe butonul de
   sunet se schimbă invers față de etichetă (confuz pentru cititoare de ecran); joaca
   rămâne oricum doar vizuală (limită cunoscută a jocurilor pe canvas).
 - **Echilibru:** botul bun câștigă fără să piardă viață; tu ai zis că e bun. Merită

@@ -28,7 +28,9 @@ const I18N = {
     pause_hint: "Apasă oriunde sau P ca să continui.",
     pause_on: "Pauză (P)",
     pause_off: "Continuă (P)",
-    replay: "Reluare"
+    replay: "Reluare",
+    aria_arena: "Arena jocului",
+    aria_replay: "Reluarea finalului"
   },
   en: {
     page_title: "Oglinda — duel with yourself",
@@ -56,7 +58,9 @@ const I18N = {
     pause_hint: "Tap anywhere or press P to continue.",
     pause_on: "Pause (P)",
     pause_off: "Resume (P)",
-    replay: "Replay"
+    replay: "Replay",
+    aria_arena: "Game arena",
+    aria_replay: "End-of-round replay"
   }
 };
 
@@ -86,6 +90,9 @@ function applyLang() {
   document.title = t("page_title");
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+    el.setAttribute("aria-label", t(el.dataset.i18nAria));
   });
   document.querySelectorAll("[data-lang]").forEach((el) => {
     const on = el.dataset.lang === LANG;

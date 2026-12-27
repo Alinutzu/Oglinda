@@ -6,11 +6,21 @@
   <title>Oglinda</title>
   <meta name="description" content="Oglinda — te bați cu propriul tău ecou: o fantomă care repetă ce ai făcut cu 3 secunde înainte.">
   <meta name="theme-color" content="#070614">
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <!-- Când link-ul public e știut (GitHub Pages / itch), pune adresa completă la og:image și og:url. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Oglinda — duelul cu tine">
+  <meta property="og:description" content="Te bați cu propriul tău ecou: o fantomă care repetă ce ai făcut cu 3 secunde înainte.">
+  <meta property="og:image" content="assets/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
   <main id="stage">
-    <canvas id="game" width="960" height="600" aria-label="Arena"></canvas>
+    <div id="safe-probe" aria-hidden="true"></div>
+    <canvas id="game" width="960" height="600" aria-label="Arena" data-i18n-aria="aria_arena"></canvas>
 
     <button type="button" id="btn-pause" class="sound-btn pause-btn" aria-label="Pauză (P)" title="Pauză (P)" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -56,14 +66,14 @@
       <div class="screen-inner">
         <h2 class="end-title" id="end-title"></h2>
         <p class="end-sub" id="end-sub"></p>
-        <canvas id="replay" class="replay" width="640" height="400" aria-label="Replay"></canvas>
+        <canvas id="replay" class="replay" width="640" height="400" aria-label="Replay" data-i18n-aria="aria_replay"></canvas>
         <button type="button" class="btn" id="btn-retry" data-i18n="retry"></button>
       </div>
     </section>
   </main>
 
-  <script src="js/lang.js?v=7"></script>
-  <script src="js/sound.js?v=7"></script>
-  <script src="js/game.js?v=7"></script>
+  <script src="js/lang.js?v=8"></script>
+  <script src="js/sound.js?v=8"></script>
+  <script src="js/game.js?v=8"></script>
 </body>
 </html>
