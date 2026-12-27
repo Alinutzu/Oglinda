@@ -16,8 +16,10 @@ const I18N = {
     win_title: "Ai câștigat",
     win_sub: "Ți-ai învins propriul tipar.",
     lose_title: "Oglinda te-a bătut",
+    lose_title_friend: "Fantoma te-a bătut",
     lose_hp_sub: "Te-a lovit cu propriul tău atac.",
     lose_time_sub: "Timpul s-a scurs. Oglinda a câștigat.",
+    hint_friend: "Lovește fantoma, ferește-te de loviturile ei și nu o atinge.",
     you: "TU",
     mirror: "OGLINDA",
     waking: "Oglinda se trezește...",
@@ -30,7 +32,17 @@ const I18N = {
     pause_off: "Continuă (P)",
     replay: "Reluare",
     aria_arena: "Arena jocului",
-    aria_replay: "Reluarea finalului"
+    aria_replay: "Reluarea finalului",
+    challenge_in: "Ai primit o provocare: înfruntă fantoma prietenului.",
+    start_challenge: "Înfruntă fantoma",
+    play_normal: "Joacă normal",
+    friend: "PRIETEN",
+    win_sub_friend: "Ai învins fantoma prietenului.",
+    lose_hp_sub_friend: "Te-a lovit fantoma prietenului.",
+    lose_time_sub_friend: "Timpul s-a scurs. Fantoma prietenului a câștigat.",
+    send_challenge: "Trimite provocarea",
+    share_copied: "Link copiat! Trimite-l prietenului.",
+    share_manual: "Copiază link-ul de mai jos și trimite-l prietenului."
   },
   en: {
     page_title: "Oglinda — duel with yourself",
@@ -46,8 +58,10 @@ const I18N = {
     win_title: "You win",
     win_sub: "You beat your own pattern.",
     lose_title: "The Mirror beat you",
+    lose_title_friend: "The ghost beat you",
     lose_hp_sub: "It hit you with your own attack.",
     lose_time_sub: "Time ran out. The Mirror wins.",
+    hint_friend: "Strike the ghost, dodge its strikes, and do not touch it.",
     you: "YOU",
     mirror: "MIRROR",
     waking: "The Mirror is waking...",
@@ -60,7 +74,17 @@ const I18N = {
     pause_off: "Resume (P)",
     replay: "Replay",
     aria_arena: "Game arena",
-    aria_replay: "End-of-round replay"
+    aria_replay: "End-of-round replay",
+    challenge_in: "You got a challenge: face your friend's ghost.",
+    start_challenge: "Face the ghost",
+    play_normal: "Play normal",
+    friend: "FRIEND",
+    win_sub_friend: "You beat your friend's ghost.",
+    lose_hp_sub_friend: "Your friend's ghost hit you.",
+    lose_time_sub_friend: "Time ran out. Your friend's ghost wins.",
+    send_challenge: "Send challenge",
+    share_copied: "Link copied! Send it to your friend.",
+    share_manual: "Copy the link below and send it to your friend."
   }
 };
 

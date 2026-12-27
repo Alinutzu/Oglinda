@@ -7,6 +7,8 @@
 
 * { box-sizing: border-box; }
 
+.hidden { display: none !important; }
+
 html, body {
   height: 100%;
   margin: 0;
@@ -266,6 +268,78 @@ body {
   outline: 2px solid #ffe2a6;
   outline-offset: 3px;
 }
+
+/* Butoane secundare: „Joacă normal” și „Trimite provocarea”. */
+.btn-link {
+  margin-top: clamp(2px, .6vmin, 6px);
+  background: rgba(20, 16, 48, .6);
+  color: rgba(226, 220, 250, .9);
+  border: 1px solid rgba(170, 150, 255, .35);
+  box-shadow: none;
+  font-weight: 600;
+}
+.btn-link:hover { background: rgba(32, 26, 72, .82); box-shadow: none; }
+.btn-ghost {
+  background: rgba(20, 16, 48, .6);
+  color: #d9f4ff;
+  border: 1px solid rgba(140, 220, 255, .45);
+  box-shadow: none;
+}
+.btn-ghost:hover { background: rgba(28, 44, 84, .82); box-shadow: none; }
+
+/* Provocare primită (pe ecranul de start). */
+.challenge {
+  margin: clamp(2px, .8vmin, 8px) 0 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(140, 220, 255, .4);
+  background: rgba(24, 44, 84, .45);
+  color: #cdefff;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: clamp(12px, 2vmin, 17px);
+}
+
+/* Final: butoanele și link-ul de provocare. */
+.end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  margin-top: clamp(6px, 1.4vmin, 16px);
+}
+.end-actions .btn { margin-top: 0; }
+#screen-end.sharing .replay { display: none; }
+.share {
+  margin-top: clamp(4px, 1vmin, 10px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(92vw, 560px);
+}
+.share-msg {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: clamp(11px, 1.7vmin, 14px);
+  color: #bfefff;
+}
+.share-link {
+  width: 100%;
+  font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #efe8ff;
+  background: rgba(20, 16, 48, .85);
+  border: 1px solid rgba(170, 150, 255, .35);
+  border-radius: 8px;
+  padding: 7px 9px;
+  text-align: center;
+  outline: none;
+  user-select: all;
+  -webkit-user-select: all;
+  touch-action: manipulation;
+}
+.share-link:focus { border-color: rgba(200, 180, 255, .75); }
 
 .rotate-hint {
   display: none;

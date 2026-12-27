@@ -69,6 +69,7 @@ ideea și a pierdut la partea de joc. Noi atacăm tocmai partea de joc.
 | Git | Repo local în `mirror`: `main` = prototipul final, `develop` = dezvoltare; urcat pe GitHub `Alinutzu/Oglinda` (privat) — `main` + `develop`. | 27.12.2026 |
 | Pages / link public | Repo-ul e **public** (decizia ta, 27.12). GitHub Pages merge pe `main` / root: **https://alinutzu.github.io/Oglinda/** (HTTPS). `og:url` și `og:image` au adresa completă. | 27.12.2026 |
 | Înainte de public (v0.8) | P1 + P2 din audit: pauză, rotire sigură, țintire tastatură, sunet la primul gest, favicon + Open Graph, phone: zone sigure, butoane 44 px, text 14 px, Space ținut, mișcare redusă. | 27.12.2026 |
+| PvP asincron (v0.9) | Fantoma prietenului prin **link** (`#g=...`), fără server (alegerea ta dintre link / cod 6 litere + server). Runda ta (20 Hz) se comprimă în link: ~130 caractere pentru 3,5 s, sub ~1.200 pentru 45 s. Codul de 6 litere și Oglinda zilei rămân pentru când va fi server. | 27.12.2026 |
 
 ## 6. Cum se joacă (v0.2 — prototip 1.1)
 
@@ -102,6 +103,24 @@ traseu te ajunge din urmă.
 - 3 → 4 lovituri pentru oglindă; 60 → 45 de secunde; reformare 2 → 3 secunde.
 - Atingerea oglinzii te rănește (1 punct, cu 1s protecție după).
 - Arena e puțin mai mică (285 → 260).
+
+### 6b. Provocarea prietenului (v0.9, fără server)
+
+- La finalul oricărei runde (după 1 s jucată), butonul **„Trimite provocarea”** face
+  un link cu runda ta comprimată și îl copiază; pe ecran apare link-ul (reluarea se ascunde
+  cât timp e link-ul pe ecran).
+- Prietenul deschide link-ul (`...#g=...`): în meniu apare „Ai primit o provocare” +
+  „Înfruntă fantoma”; poate alege și „Joacă normal”.
+- În duel, adversarul e fantoma lui: se mișcă exact pe unde a jucat el (interpolat,
+  din 20 în 20 Hz) și lovește când a lovit el, cu țintirea lui. Fără întârzierea de 3 s.
+- Regulile rămân: tu 3 viață, fantoma 4, 45 s, refacere 3 s după ce o lovești,
+  atingerea ei te rănește. Tu pornești de sus, fantoma din locul ei (jos).
+- Când înregistrarea fantomei se termină, ea rămâne pe loc (poți câștiga lovind-o).
+- La finalul duelului poți trimite la rândul tău o provocare (cu runda ta).
+- Link rău/vechi e ignorat în liniște; jocul rămâne pe modul normal.
+- Formatul codului: „O1” + număr eșantioane + primul punct (int16) + apoi pași
+  int8 (x, y) + țintire 6 biți + atac 1 bit; comprimat deflate-raw dacă browserul
+  știe, altfel base64 simplu.
 
 ## 7. Cârligul („pe vino încoa")
 
@@ -147,8 +166,10 @@ Referințe: Hyper Light Drifter (paletă), Ghostlock (simplitate), Sword & Sworc
 - Desenul din arenă a rămas la fel. Ce se schimbase în v0.2: flash-ul doar pe margini.
 
 **Mostre:** `assets/preview/` (desktop-menu, desktop-play, desktop-hit, desktop-hurt,
-desktop-win, desktop-lose-replay, mobile-landscape-menu, mobile-landscape-play,
-mobile-landscape-lose, mobile-landscape-pause, mobile-portrait-menu, mobile-portrait-play).
+desktop-win, desktop-lose-replay, desktop-share-challenge, desktop-challenge-menu,
+desktop-friend-play, desktop-friend-win, mobile-landscape-menu, mobile-landscape-play,
+mobile-landscape-lose, mobile-landscape-pause, mobile-landscape-challenge-menu,
+mobile-landscape-share, mobile-portrait-menu, mobile-portrait-play).
 
 ## 9. Sunetul — făcut (v0.4)
 
@@ -217,7 +238,7 @@ index.html        ecranele (start, final) + canvas + butonul de sunet
 css/style.css     aspectul (adaptat și pentru telefon)
 js/lang.js        textele în română și engleză
 js/sound.js       sunetul: încărcare, variante, ecou, muzică, mut
-js/game.js        jocul: simulare, desen, intrări (tastatură, mouse, degete)
+js/game.js        jocul: simulare, desen, intrări, provocarea prietenului (cod în link)
 assets/audio/     18 efecte WAV + music.mp3 + SURSE.md (surse și licență)
 assets/           coperta, iconițele, imaginea de share + capturi în assets/preview/
   favicon.svg / favicon-32.png / favicon-64.png / apple-touch-icon.png
@@ -249,6 +270,17 @@ AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
   are panglici spectrale. Capturi mărite (zoom 2×) arătate și pe desktop și pe telefon
   (844×390). Testele din Node (A–D) și cele de reluare trec în continuare; zero erori.
   Nu am jucat pe telefon adevărat.
+- **v0.9 testat în Chromium (provocarea prietenului):** rundă câștigată → buton
+  „Trimite provocarea” → link de 127–128 caractere (runda de 3,5 s; 214 bytes înainte
+  de compresie) → deschis în pagină nouă: apare bannerul de provocare, butonul „Înfruntă
+  fantoma” + „Joacă normal”; duelul pornește cu `mode: friend`, fără trezire, tu sus
+  (y -40), fantoma jos (0, 40); la tick 116 fantoma era la (95, -71) față de (99, -71)
+  înregistrat, a declanșat lovitura înregistrată (atkId 1, sunet `swing` în jurnal),
+  atingerea ei mi-a luat 1 viață (3→2); la victorie titlul e „You win” / „You beat your
+  friend's ghost.”, reluarea are 139 cadre, butonul de provocare reapare. Link stricat
+  (`#g=...`) e ignorat: rămâne meniul normal. Pe telefon (844×390) meniul cu provocare
+  și ecranul de final cu link încap (fundul cutiei 172 < 390). Zero erori; testele
+  Node A–D trec în continuare.
 - **v0.4 testat în Chromium (fără urechi):** toate cele 18 efecte + muzica (49,5 s)
   se decodează; contextul audio pornește la primul clic; muzica pornește la rundă și
   se oprește la final. Apelurile pornesc la momentele corecte: `start`, `swing`,
@@ -275,15 +307,16 @@ AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
 7. [x] **Reparații P1 + P2**: rotire/pauză/sunet la primul clic/țintire tastatura (v0.7);
        favicon + Open Graph, telefon (zone sigure, butoane 44 px, text 14 px), Space
        ținut, mișcare redusă (v0.8). Rămân opționale: zoom, joystick inversabil.
-8. [ ] **Modul zilnic / fantoma prietenului**.
+8. [~] **Modul zilnic / fantoma prietenului**: [x] fantoma prietenului prin link (v0.9);
+       [ ] Oglinda zilei + cod 6 litere (cer server mic).
 9. [~] **Test public**: GitHub Pages pornit — https://alinutzu.github.io/Oglinda/ →
        link trimis la prieteni. Urmează demo itch.io + clip.
 10. [ ] **Steam** (dacă merge).
 
 ## 14. Idei păstrate pentru mai târziu
 
-- Oglinda zilei: o singură fantomă pentru toți, 24h, clasament.
-- Fantoma prietenului: cod de 6 litere, duel asincron.
+- Oglinda zilei: o singură fantomă pentru toți, 24h, clasament (cere server).
+- Fantoma prietenului: [x] prin link (v0.9); rămâne codul de 6 litere, cu server.
 - Mai multe oglinzi deodată (întârzieri diferite: 2s, 4s, 6s).
 - Parada: blochezi exact atacul care vine, pentru că știi când vine.
 - Arme noi (fiecare armă se oglindește și în fantomă).
@@ -349,6 +382,14 @@ AUDIT.md          auditul complet (27.12): probleme, dovezi, ordine de reparare
   Space fără mouse lovește mereu dreapta; 2,2 MB de sunet se descarcă la deschidere),
   8 P2 (notch, butoane mici, text mic, mișcare redusă, zoom, joystick stânga, Space
   ținut, favicon + Open Graph) și 9 P3. Secțiune separată despre lansare/monetizare.
+- **27.12.2026** — Provocarea prietenului (v0.9), fără server. La finalul rundei,
+  „Trimite provocarea” comprimă runda (eșantioane la 20 Hz: poziție int8 delta, țintire
+  6 biți, atac 1 bit; deflate-raw) și o pune în link (`#g=...`, 127 caractere pentru
+  3,5 s). Prietenul deschide link-ul, vede bannerul de provocare și joacă împotriva
+  fantomei: aceleași mișcări și lovituri, fără întârziere de 3 s; tu pornești sus.
+  HUD „PRIETEN”, texte de final pentru modul prieten, indiciu propriu. Testat în
+  Chromium (flux complet, link stricat, telefon 844×390, zero erori) + Node A–D.
+  Capturi noi în `assets/preview/`. Cache-busting: `?v=9`.
 - **27.12.2026** — Git + Pages: repo-ul `Alinutzu/Oglinda` a fost urcat (`main` +
   `develop`). Pages a refuzat pe privat (plan gratuit); prima dată ai zis să rămână
   privat, apoi ai zis să fie public. Acum e **public**, Pages pornește pe `main` /
