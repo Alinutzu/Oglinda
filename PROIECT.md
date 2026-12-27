@@ -76,6 +76,7 @@ ideea și a pierdut la partea de joc. Noi atacăm tocmai partea de joc.
 | Direcția pe termen lung | Vezi secțiunea 17: capitole cu reguli sucite ale oglinzii → Oglinda zilei → fantoma care luptă pentru tine → PvP live; Steam după demo itch. | 27.12.2026 |
 | Capitolul 1 (v0.11) | Buton „Capitolul 1 · ★ x/24” pe ecranul de start: 8 camere cu reguli sucite ale oglinzii (întârziere 5 s / 1,5 s, fără stâlpi, oglindă oglindită, un stâlp mare, doi stâlpi, examen cu rivalul), 3 stele pe cameră, salvare locală, „Camera următoare”. Fără meniu de hărți: stâlpii țin de cameră. | 27.12.2026 |
 | Idei + poarta itch | Toate ideile noi se strâng în `IDEI.md`. Jocul merge pe itch.io (demo în browser) după ce: Capitolul 1 merge cap-coadă, 3–5 prieteni au jucat fără explicații, zero P1, telefon real, pagina gata. Nu așteptăm Capitolul 2, Oglinda zilei sau PvP; ele vin după reacțiile de pe itch. | 27.12.2026 |
+| Update pe telefon (v0.12) | GitHub Pages ține HTML-ul în cache 10 minute (`max-age=600`), iar Safari de pe iPhone arată pagina veche și după aceea (tab păstrat în memorie). Am pus în `index.html` o verificare mică: cere `version.json` cu `cache: no-store` la pornire, la revenirea în tab (`visibilitychange`), la `pageshow` și la `focus`; dacă versiunea de pe server e alta, reîncarcă singur cu `?v=N` (URL nou = ocolește cache-ul). La fiecare versiune rulez `python3 tools/version.py N` (schimbă `APP_VERSION`, toate `?v=` și `version.json`) înainte de push. Fără service worker. | 27.12.2026 |
 
 ## 6. Cum se joacă (v0.2 — prototip 1.1)
 
@@ -329,6 +330,8 @@ tools/build_audio.py  cum se fac sunetele din mostrele Sonniss
 AUDIT.md          auditul complet v0.6 (27.12): probleme, dovezi, ordine de reparare
 AUDIT-v0.10.md    auditul complet după A + B (27.12): verificări, boturi, probleme rămase
 IDEI.md           ideile noi + poarta pentru itch.io (când punem demo-ul pe itch)
+version.json      numărul versiunii curente (îl cere pagina ca să știe dacă e alta)
+tools/version.py  schimbă versiunea în index.html (APP_VERSION + ?v=N) și version.json
 .nojekyll         pentru GitHub Pages (fără procesare Jekyll)
 ```
 
@@ -607,6 +610,17 @@ lor.** Aici rămâne lista scurtă:
   3 viață), câștig cu ★★★ → „Camera următoare" duce în camera 2 (`layout none`),
   în camera 4 oglinda oglindită e la −202 față de centru când jucătorul e la +203
   (eroare 0), stelele se salvează (`[3,0,…]`). Zero erori, zero cereri eșuate.
+- **27.12.2026** — Update pe telefon (v0.12). Pe iPhone-ul tău rămânea versiunea de
+  dinainte de Capitolul 1: GitHub Pages trimite HTML-ul cu `cache-control: max-age=600`,
+  iar Safari păstrează pagina în tab / memorie. Am adăugat în `index.html` verificarea
+  de versiune (`version.json` cu `no-store`, la pornire + la revenire în tab + `pageshow`
+  + `focus`), care reîncarcă cu `?v=N` (păstrează restul parametrilor și `#g=`).
+  `tools/version.py N` schimbă totul dintr-o comandă; `?v=12`. Testat în Chromium:
+  versiune egală → fără reîncărcare; server cu versiune nouă → reîncarcă o dată cu
+  `?v=99` și se oprește; la revenire în tab → reîncarcă; `?utm=...#g=...` păstrate;
+  fără `version.json` → jocul merge. Zero erori. Pe iPhone-ul tău, prima trecere la
+  v0.12 cere o singură deschidere cu `?v=12` în link (pagina veche nu are verificarea);
+  de la v0.12 înainte se actualizează singură.
 
 ## 17. Viziunea pe termen lung (27.12.2026, spusă la cererea ta)
 

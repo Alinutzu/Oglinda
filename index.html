@@ -21,7 +21,42 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=12">
+  <!-- Versiunea curentă. Se schimbă cu tools/version.py. Dacă version.json are altă
+       versiune, pagina se reîncarcă singură cu un URL nou (șosește peste cache-ul Safari). -->
+  <script>
+    window.APP_VERSION = "12";
+    (function () {
+      var last = 0, busy = false;
+      function check() {
+        if (busy) return;
+        busy = true;
+        fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            busy = false;
+            if (!d || !d.v || String(d.v) === window.APP_VERSION) return;
+            var u = new URL(location.href);
+            if (u.searchParams.get("v") === String(d.v)) return;
+            u.searchParams.set("v", d.v);
+            location.replace(u.toString());
+          })
+          .catch(function () { busy = false; });
+      }
+      function onShow() {
+        var now = Date.now();
+        if (now - last < 5000) return;
+        last = now;
+        check();
+      }
+      window.addEventListener("pageshow", onShow);
+      window.addEventListener("focus", onShow);
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) onShow();
+      });
+      check();
+    })();
+  </script>
 </head>
 <body>
   <main id="stage">
@@ -92,8 +127,8 @@
     </section>
   </main>
 
-  <script src="js/lang.js?v=11"></script>
-  <script src="js/sound.js?v=11"></script>
-  <script src="js/game.js?v=11"></script>
+  <script src="js/lang.js?v=12"></script>
+  <script src="js/sound.js?v=12"></script>
+  <script src="js/game.js?v=12"></script>
 </body>
 </html>
